@@ -137,6 +137,26 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
 #sheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
 #sheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
 
+/* ---------- شيت المصروفات ---------- */
+#esheet{position:fixed;inset:0;z-index:60;display:none}
+#esheet.on{display:block}
+#esheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
+#esheet .panel{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  max-height:92vh;overflow:auto;max-width:640px;margin:0 auto}
+#esheet h3{margin:0 0 12px;font-size:16px}
+#esheet .fl{margin-bottom:10px}
+#esheet input,#esheet select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;
+  border:1px solid var(--line);background:#fff;color:var(--ink)}
+#esheet input:focus,#esheet select:focus{outline:2px solid var(--primary);outline-offset:1px}
+#esheet .err{color:#b91c1c;font-size:12.5px;margin:2px 2px 8px;min-height:16px}
+#esheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
+#esheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+.exp-amt{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}
+.backup{display:flex;gap:4px 8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:8px}
+.backup .sep{color:#cbd5d2}
+.bk-hint{font-size:11px;color:var(--muted);margin-top:4px}
+
 nav{
   position:fixed;inset-inline:0;bottom:0;z-index:30;
   background:rgba(255,255,255,.96);backdrop-filter:blur(8px);
@@ -256,6 +276,29 @@ footer b{color:#475569}
     <div class="list" id="feeList"></div>
   </section>
 
+  <!-- المصروفات -->
+  <section id="tab-exp" hidden>
+    <div class="stats two">
+      <div class="stat ok"><span class="n" id="xPaid">0</span><span class="l">المحصّل (جنيه)</span></div>
+      <div class="stat warn"><span class="n" id="xDue">0</span><span class="l">لسه متأخر (جنيه)</span></div>
+    </div>
+    <div class="stats two">
+      <div class="stat"><span class="n" id="xExp">0</span><span class="l">المصروفات (جنيه)</span></div>
+      <div class="stat ok" id="xNetBox"><span class="n" id="xNet" dir="ltr">0</span><span class="l">الصافي (جنيه)</span></div>
+    </div>
+    <p class="hint" id="xNetNote" style="margin:0 2px 10px"></p>
+    <div class="monthbar">
+      <span>مصروفات شهر <b id="expMonthLabel">—</b></span>
+      <span class="pill due" id="expCount">0</span>
+    </div>
+    <div class="headrow">
+      <div class="sect-title">قايمة المصروفات</div>
+      <button class="btn" id="addExpBtn">+ تسجيل مصروف</button>
+    </div>
+    <div class="list" id="expList"></div>
+    <p class="hint">سجل المرتبات والإيجار والكهربا والمستلزمات وأي مصروف تاني. الصافي = المحصّل ناقص المصروفات، وبيتحسب لوحده من الشهر ده.</p>
+  </section>
+
   <!-- رسائل -->
   <section id="tab-msg" hidden>
     <label class="field" for="msgChild">اختار الطفل</label>
@@ -278,6 +321,13 @@ footer b{color:#475569}
 <footer>
   البيانات بتتحفظ على الجهاز ده بس (مفيش سيرفر)، فلو مسحت بيانات المتصفح هتتمسح.<br>
   الأطفال اللي بتضيفهم والأسعار اللي بتكتبها هي اللي بتتحسب في الفواتير.
+  <div class="backup">
+    <button class="reset" id="exportBtn">احفظ نسخة احتياطية</button>
+    <span class="sep">·</span>
+    <button class="reset" id="importBtn">رجّع من نسخة</button>
+    <input id="importInput" type="file" accept="application/json,.json" hidden>
+  </div>
+  <div class="bk-hint">النسخة بتنزل ملف صغير على الموبايل، وتقدر ترجّعه على أي جهاز تاني بنفس البيانات.</div>
 </footer>
 
 <nav>
@@ -292,6 +342,10 @@ footer b{color:#475569}
   <button data-tab="fee" aria-label="الفواتير">
     <svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8.5h5M9.5 12.5h5"/></svg>
     الفواتير
+  </button>
+  <button data-tab="exp" aria-label="المصروفات">
+    <svg viewBox="0 0 24 24"><path d="M4 7.5h16v12H4z"/><path d="M4 7.5l1.8-3h12.4l1.8 3"/><path d="M15 13.5h2.5"/></svg>
+    مصروفات
   </button>
   <button data-tab="msg" aria-label="رسائل">
     <svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>
@@ -319,6 +373,41 @@ footer b{color:#475569}
     <div class="sheet-actions">
       <button class="btn muted" id="sheetCancel">إلغاء</button>
       <button class="btn" id="sheetSave">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div id="esheet" aria-hidden="true">
+  <div class="back" id="esheetBack"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="esheetTitle">
+    <h3 id="esheetTitle">تسجيل مصروف</h3>
+    <div class="fl">
+      <label class="field" for="eDate">التاريخ</label>
+      <input id="eDate" type="date">
+    </div>
+    <div class="fl">
+      <label class="field" for="eType">نوع المصروف</label>
+      <select id="eType">
+        <option>مرتبات</option>
+        <option>إيجار</option>
+        <option>كهربا ومياه</option>
+        <option>مستلزمات</option>
+        <option>صيانة</option>
+        <option>أخرى</option>
+      </select>
+    </div>
+    <div class="fl">
+      <label class="field" for="eAmount">المبلغ (جنيه)</label>
+      <input id="eAmount" type="number" inputmode="numeric" min="0" step="10" placeholder="500">
+    </div>
+    <div class="fl">
+      <label class="field" for="eNote">ملاحظة (اختياري)</label>
+      <input id="eNote" type="text" autocomplete="off" placeholder="مثال: فاتورة كهربا شهر ديسمبر">
+    </div>
+    <div class="err" id="eErr"></div>
+    <div class="sheet-actions">
+      <button class="btn muted" id="esheetCancel">إلغاء</button>
+      <button class="btn" id="esheetSave">حفظ</button>
     </div>
   </div>
 </div>
@@ -398,6 +487,19 @@ footer b{color:#475569}
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
+  /* مصروفات تجريبية للشهر الحالي — بتتمسح مع زرار رجّع البيانات التجريبية */
+  function seedExpenses(t){
+    function d(day){ return monthKey(t) + "-" + two(Math.min(day, t.getDate())); }
+    return [
+      {id:"e01", date:d(1), type:"مرتبات",      amount:9500, note:"مرتبات المدرسين والمساعدة"},
+      {id:"e02", date:d(1), type:"إيجار",       amount:4500, note:""},
+      {id:"e03", date:d(4), type:"كهربا ومياه", amount:950,  note:"فاتورة الشهر"},
+      {id:"e04", date:d(6), type:"مستلزمات",    amount:1850, note:"ألوان وورق ووجبات خفيفة"},
+      {id:"e05", date:d(7), type:"صيانة",       amount:600,  note:"إصلاح السخان"},
+      {id:"e06", date:d(8), type:"أخرى",        amount:350,  note:"مواصلات ومشاوير"}
+    ];
+  }
+
   function seedState(){
     var today = new Date();
     var att = {};
@@ -410,7 +512,8 @@ footer b{color:#475569}
     return {
       children: SEED.slice(),
       att: (function(){ var o={}; o[dayKey(today)] = att; return o; })(),
-      pay: (function(){ var o={}; o[monthKey(today)] = pay; return o; })()
+      pay: (function(){ var o={}; o[monthKey(today)] = pay; return o; })(),
+      exp: (function(){ var o={}; o[monthKey(today)] = seedExpenses(today); return o; })()
     };
   }
 
@@ -425,6 +528,10 @@ footer b{color:#475569}
           s.children.forEach(function(ch){
             if(typeof ch.phone !== "string") ch.phone = "";
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
+          });
+          if(!s.exp || typeof s.exp !== "object") s.exp = {};
+          Object.keys(s.exp).forEach(function(k){
+            if(Object.prototype.toString.call(s.exp[k]) !== "[object Array]") s.exp[k] = [];
           });
           return s;
         }
@@ -511,6 +618,134 @@ footer b{color:#475569}
     document.getElementById("monthLabel").textContent = MONTHS[today.getMonth()] + " " + today.getFullYear();
     document.getElementById("unpaidCount").textContent = unpaid + " متأخر";
     document.getElementById("unpaidCount").className = "pill " + (unpaid ? "due" : "paid");
+  }
+
+  /* ---------- المصروفات ---------- */
+  var EXP_TYPES = ["مرتبات","إيجار","كهربا ومياه","مستلزمات","صيانة","أخرى"];
+
+  function monthExp(){
+    if(!state.exp) state.exp = {};
+    if(!state.exp[MK]) state.exp[MK] = [];
+    return state.exp[MK];
+  }
+  function money(n){ return Number(n || 0).toLocaleString("en-US"); }
+  function fmtDay(dateStr){
+    var p = String(dateStr || "").split("-");
+    var d = Number(p[2]), m = Number(p[1]);
+    if(!d || !m || !MONTHS[m-1]) return String(dateStr || "");
+    return d + " " + MONTHS[m-1];
+  }
+
+  function renderExp(){
+    var items = monthExp().slice().sort(function(a,b){
+      if(a.date === b.date) return 0;
+      return a.date < b.date ? 1 : -1;
+    });
+    var totalExp = 0, paid = 0, due = 0, pay = todayPay();
+    state.children.forEach(function(ch){ if(pay[ch.id]) paid += ch.fee; else due += ch.fee; });
+    items.forEach(function(e){ totalExp += Number(e.amount) || 0; });
+
+    var list = document.getElementById("expList"), html = "";
+    items.forEach(function(e){
+      html += '<div class="row">'
+        + '<div class="avatar">'+esc(String(e.type || "م").charAt(0))+'</div>'
+        + '<div class="rmain"><div class="rname">'+esc(e.type)+'</div>'
+        + '<div class="rsub">'+esc(fmtDay(e.date))+(e.note ? " · " + esc(e.note) : "")+'</div></div>'
+        + '<span class="exp-amt">'+money(e.amount)+'</span>'
+        + '<div class="kid-actions">'
+        + '<button class="icon-btn" data-eact="edit" data-id="'+e.id+'">تعديل</button>'
+        + '<button class="icon-btn del" data-eact="del" data-id="'+e.id+'">حذف</button>'
+        + '</div></div>';
+    });
+    if(!items.length){
+      html = '<div class="empty">مفيش مصروفات مسجلة الشهر ده.<br>سجل أول مصروف، والإجمالي والصافي هيتحسبوا لوحدهم.'
+        + '<div><button class="btn" data-eact="add">+ تسجيل مصروف</button></div></div>';
+    }
+    list.innerHTML = html;
+
+    var net = paid - totalExp;
+    document.getElementById("xPaid").textContent = money(paid);
+    document.getElementById("xDue").textContent = money(due);
+    document.getElementById("xExp").textContent = money(totalExp);
+    document.getElementById("xNet").textContent = (net < 0 ? "-" : "") + money(Math.abs(net));
+    document.getElementById("xNetBox").className = "stat " + (net < 0 ? "warn" : "ok");
+    document.getElementById("xNetNote").textContent = net < 0
+      ? "المصروفات أعلى من اللي اتحصّل بـ " + money(Math.abs(net)) + " جنيه. لو في أطفال لسه ما دفعوش، الرقم هيتحسن لما يدفعوا."
+      : "فاضل " + money(net) + " جنيه بعد ما اتحسبت مصروفات الشهر.";
+    document.getElementById("expMonthLabel").textContent = MONTHS[today.getMonth()] + " " + today.getFullYear();
+    document.getElementById("expCount").textContent = items.length + " مصروف";
+  }
+
+  var esheet = document.getElementById("esheet");
+  var expEditId = null;
+
+  function expById(id){
+    var items = monthExp();
+    for(var i=0;i<items.length;i++) if(items[i].id === id) return items[i];
+    return null;
+  }
+  function monthFirstLast(){
+    var y = today.getFullYear(), m = today.getMonth();
+    var last = new Date(y, m+1, 0).getDate();
+    return { first: monthKey(today) + "-01", last: monthKey(today) + "-" + two(last) };
+  }
+  function openExpSheet(id){
+    expEditId = id || null;
+    var e = expEditId ? expById(expEditId) : null;
+    var mm = monthFirstLast();
+    document.getElementById("esheetTitle").textContent = e ? "تعديل مصروف" : "تسجيل مصروف";
+    var dateEl = document.getElementById("eDate");
+    dateEl.min = mm.first;
+    dateEl.max = mm.last;
+    dateEl.value = e ? e.date : dayKey(new Date());
+    document.getElementById("eType").value = e ? e.type : EXP_TYPES[0];
+    document.getElementById("eAmount").value = e ? e.amount : "";
+    document.getElementById("eNote").value = e ? (e.note || "") : "";
+    document.getElementById("eErr").textContent = "";
+    esheet.classList.add("on");
+    esheet.setAttribute("aria-hidden","false");
+    setTimeout(function(){ document.getElementById("eAmount").focus(); }, 80);
+  }
+  function closeExpSheet(){
+    esheet.classList.remove("on");
+    esheet.setAttribute("aria-hidden","true");
+    expEditId = null;
+  }
+  function saveExpSheet(){
+    var date = document.getElementById("eDate").value;
+    var type = document.getElementById("eType").value;
+    var amtRaw = document.getElementById("eAmount").value.trim();
+    var note = document.getElementById("eNote").value.trim();
+    var err = document.getElementById("eErr");
+    if(!date){ err.textContent = "اختار تاريخ المصروف."; return; }
+    if(date.slice(0,7) !== MK){
+      err.textContent = "القايمة دي لشهر " + MONTHS[today.getMonth()] + " " + today.getFullYear() + "، فاختار تاريخ في الشهر ده.";
+      return;
+    }
+    var amount = Number(String(amtRaw).replace(/[^\d.]/g,""));
+    if(!amtRaw || !isFinite(amount) || amount <= 0){ err.textContent = "اكتب المبلغ بالجنيه (رقم أكبر من صفر)."; return; }
+    amount = Math.round(amount);
+    if(expEditId){
+      var e = expById(expEditId);
+      if(e){ e.date = date; e.type = type; e.amount = amount; e.note = note; }
+      toast("تم تعديل المصروف");
+    } else {
+      monthExp().push({ id:"e" + Date.now().toString(36) + Math.floor(Math.random()*1000),
+                        date:date, type:type, amount:amount, note:note });
+      toast("تم تسجيل مصروف " + money(amount) + " جنيه");
+    }
+    save();
+    closeExpSheet();
+    renderExp();
+  }
+  function deleteExp(id){
+    var e = expById(id);
+    if(!e) return;
+    if(!window.confirm("هتحذف مصروف " + e.type + " (" + money(e.amount) + " جنيه). نكمل؟")) return;
+    state.exp[MK] = monthExp().filter(function(x){ return x.id !== id; });
+    save();
+    renderExp();
+    toast("تم حذف المصروف");
   }
 
   /* ---------- الأطفال ---------- */
@@ -611,7 +846,7 @@ footer b{color:#475569}
     renderAll();
     toast("اتمسحت الأمثلة، ابدأ تضيف أطفالك");
   }
-  function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); }
+  function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); }
 
   /* ---------- الرسائل ---------- */
   var tpl = "absent";
@@ -685,7 +920,7 @@ footer b{color:#475569}
   }
 
   /* ---------- tabs ---------- */
-  var TABS = {att:"tab-att", kids:"tab-kids", fee:"tab-fee", msg:"tab-msg"};
+  var TABS = {att:"tab-att", kids:"tab-kids", fee:"tab-fee", exp:"tab-exp", msg:"tab-msg"};
   function showTab(name){
     Object.keys(TABS).forEach(function(k){
       document.getElementById(TABS[k]).hidden = (k !== name);
@@ -695,6 +930,7 @@ footer b{color:#475569}
     });
     if(name==="msg") renderMsg();
     if(name==="kids") renderKids();
+    if(name==="exp") renderExp();
     window.scrollTo(0,0);
   }
   document.querySelectorAll("nav button").forEach(function(b){
@@ -771,6 +1007,89 @@ footer b{color:#475569}
     try{ document.execCommand("copy"); done(); }catch(e){ toast("انسخ الرسالة يدويًا"); }
     document.body.removeChild(ta);
   }
+
+  /* ---------- أحداث المصروفات ---------- */
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-eact]");
+    if(!b) return;
+    var act = b.getAttribute("data-eact"), id = b.getAttribute("data-id");
+    if(act === "add"){ openExpSheet(null); return; }
+    if(act === "edit"){ openExpSheet(id); return; }
+    if(act === "del"){ deleteExp(id); return; }
+  });
+  document.getElementById("addExpBtn").addEventListener("click", function(){ openExpSheet(null); });
+  document.getElementById("esheetCancel").addEventListener("click", closeExpSheet);
+  document.getElementById("esheetBack").addEventListener("click", closeExpSheet);
+  document.getElementById("esheetSave").addEventListener("click", saveExpSheet);
+  document.getElementById("eAmount").addEventListener("keydown", function(e){
+    if(e.key === "Enter") saveExpSheet();
+  });
+
+  /* ---------- نسخة احتياطية ---------- */
+  function backupPayload(){
+    return { app:"nursery-manager", v:2, at:new Date().toISOString(), state: state };
+  }
+  function exportBackup(){
+    var blob = new Blob([JSON.stringify(backupPayload())], {type:"application/json"});
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = "nursery-backup-" + dayKey(new Date()) + ".json";
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 2000);
+    toast("نزلت النسخة الاحتياطية");
+  }
+  function normalizeState(s){
+    if(!s || typeof s !== "object") return null;
+    if(Object.prototype.toString.call(s.children) !== "[object Array]") return null;
+    if(!s.att || typeof s.att !== "object") s.att = {};
+    if(!s.pay || typeof s.pay !== "object") s.pay = {};
+    if(!s.exp || typeof s.exp !== "object") s.exp = {};
+    s.children = s.children.filter(function(ch){ return ch && typeof ch === "object" && ch.id; });
+    s.children.forEach(function(ch){
+      ch.id = String(ch.id);
+      ch.name = String(ch.name == null ? "" : ch.name).trim() || "بدون اسم";
+      ch.phone = typeof ch.phone === "string" ? ch.phone : "";
+      ch.fee = Number(ch.fee) || 0;
+    });
+    Object.keys(s.exp).forEach(function(k){
+      if(Object.prototype.toString.call(s.exp[k]) !== "[object Array]"){ s.exp[k] = []; return; }
+      s.exp[k] = s.exp[k].filter(function(e){ return e && e.date && e.type; }).map(function(e){
+        return { id:String(e.id || ("e" + Math.random().toString(36).slice(2))),
+                 date:String(e.date), type:String(e.type),
+                 amount:Number(e.amount) || 0, note:String(e.note == null ? "" : e.note) };
+      });
+    });
+    return s;
+  }
+  function importBackup(file){
+    var reader = new FileReader();
+    reader.onload = function(){
+      var parsed = null;
+      try{ parsed = JSON.parse(String(reader.result)); }catch(e){}
+      var s = parsed && parsed.state ? normalizeState(parsed.state) : normalizeState(parsed);
+      if(!s){ toast("الملف ده مش نسخة احتياطية صحيحة"); return; }
+      if(!window.confirm("هيتم استبدال البيانات اللي على الجهاز ببيانات النسخة (" + s.children.length + " طفل). نكمل؟")) return;
+      state = s;
+      save();
+      fillChildSelect();
+      renderAll();
+      toast("رجعت البيانات من النسخة");
+    };
+    reader.onerror = function(){ toast("مش قادر أقرا الملف"); };
+    reader.readAsText(file);
+  }
+  document.getElementById("exportBtn").addEventListener("click", exportBackup);
+  document.getElementById("importBtn").addEventListener("click", function(){
+    document.getElementById("importInput").click();
+  });
+  document.getElementById("importInput").addEventListener("change", function(ev){
+    var f = ev.target.files && ev.target.files[0];
+    if(f) importBackup(f);
+    ev.target.value = "";
+  });
 
   /* ---------- header ---------- */
   document.getElementById("todayLabel").textContent =
