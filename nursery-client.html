@@ -4,16 +4,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <!-- ================================================================
-     كود الدخول بتاع الحضانة دي — ده السطر الوحيد اللي بيتغيّر
+     أكواد الحضانات — سطر واحد لكل حضانة
      ----------------------------------------------------------------
-     الكود اللي تحت ده هو اللي الحضانة بتكتبه عشان تفتح الأداة.
-     لو الحضانة ما دفعتش: غيّر الكود لأي حاجة تانية (مثال: 0000)
-     واحفظ الملف — هيتقفلوا على طول.
-     ولما يدفعوا: رجّع الكود زي ما كان، وهيرجعوا يفتحوا عادي.
-     بياناتهم اللي دخّلوها مش بتتمسح لما الكود يتغيّر.
+     شكل السطر:   "الكود": ["اسم الحضانة", "تاريخ الانتهاء"],
+     التاريخ بالشكل: سنة-شهر-يوم (مثال 2027-01-08) والكود شغال لحد آخر اليوم ده.
+
+     لإضافة حضانة جديدة: انسخ سطر كامل والصقه تحته، وغيّر الكود والاسم والتاريخ.
+     لتمديد الاشتراك: غيّر التاريخ بس في سطر الحضانة دي.
+     لقفل حضانة واحدة: امسح سطرها (أو حط تاريخ قديم زي 2000-01-01).
+     كل سطر مستقل: اللي بتعمله في سطر مش بيأثر على باقي الحضانات.
+     مهم: كل سطر لازم ينتهي بفاصلة (,) وكل كود يكون حروف كبيرة إنجليزي وأرقام.
+     بياناتهم اللي دخّلوها مش بتتمسح لما الكود يتقفل أو يتجدد.
      ================================================================ -->
 <script>
-  var ACCESS_CODE = "NOOR-4821";
+  var NURSERY_CODES = {
+    "NOOR-4821": ["حضانة نجوم", "2027-01-08"],
+    "BASMA-7305": ["حضانة بسمة (مثال)", "2026-12-31"],
+    /* ضيف السطور الجديدة فوق السطر ده */
+  };
 </script>
 <meta name="theme-color" content="#0f766e">
 <title>حضانة نجوم — أداة إدارة الحضانة</title>
@@ -225,7 +233,7 @@ footer b{color:#475569}
       <svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 5.6 6.1.8-4.5 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.3 8.9l6.1-.8z"/></svg>
     </div>
     <div class="brand-txt">
-      <b>حضانة نجوم</b>
+      <b id="nurseryName">حضانة نجوم</b>
       <span>لوحة إدارة الحضانة</span>
     </div>
   </div>
@@ -421,26 +429,49 @@ footer b{color:#475569}
   var form  = document.getElementById("gateForm");
   var input = document.getElementById("gateCode");
   var err   = document.getElementById("gateErr");
-  var CODE  = String(window.ACCESS_CODE == null ? "" : window.ACCESS_CODE).trim().toUpperCase();
   var SKEY  = "nursery-unlock-code";
+  window.NURSERY_NAME = "حضانة نجوم";
 
-  function openApp(){
+  function todayStr(){
+    var d = new Date();
+    function p(n){ return (n<10?"0":"") + n; }
+    return d.getFullYear() + "-" + p(d.getMonth()+1) + "-" + p(d.getDate());
+  }
+  /* بيرجّع: "ok" / "wrong" / "expired" */
+  function check(code){
+    var list = window.NURSERY_CODES || {};
+    if(!code || !Object.prototype.hasOwnProperty.call(list, code)) return {s:"wrong"};
+    var row = list[code] || [];
+    var exp = String(row[1] || "");
+    if(!exp || exp < todayStr()) return {s:"expired"};
+    return {s:"ok", name: row[0] || "حضانة"};
+  }
+  function openApp(name){
+    window.NURSERY_NAME = name;
+    var b = document.getElementById("nurseryName");
+    if(b) b.textContent = name;
+    try{ document.title = name + " — أداة إدارة الحضانة"; }catch(e){}
     if(gate && gate.parentNode) gate.parentNode.removeChild(gate);
   }
 
-  /* لو نفس الكود فتح قبل كده في نفس التاب، منسألش تاني */
+  /* لو نفس الكود فتح قبل كده في نفس التاب ولسه شغال، منسألش تاني */
   try{
-    if(CODE && sessionStorage.getItem(SKEY) === CODE){ openApp(); return; }
+    var saved = sessionStorage.getItem(SKEY);
+    var r0 = saved ? check(saved) : null;
+    if(r0 && r0.s === "ok"){ openApp(r0.name); return; }
   }catch(e){}
 
   form.addEventListener("submit", function(ev){
     ev.preventDefault();
     var typed = String(input.value || "").trim().toUpperCase();
-    if(!CODE){ err.textContent = "مفيش كود متسجل في الملف. كلّم اللي إدالك الأداة."; return; }
     if(!typed){ err.textContent = "اكتب الكود الأول."; input.focus(); return; }
-    if(typed === CODE){
-      try{ sessionStorage.setItem(SKEY, CODE); }catch(e){}
-      openApp();
+    var r = check(typed);
+    if(r.s === "ok"){
+      try{ sessionStorage.setItem(SKEY, typed); }catch(e){}
+      openApp(r.name);
+    } else if(r.s === "expired"){
+      err.textContent = "اشتراك الحضانة انتهى. كلّم أحمد عشان تجدد الاشتراك.";
+      input.value = "";
     } else {
       err.textContent = "الكود غلط. اتأكد من الكود اللي وصلك وحاول تاني.";
       input.value = "";
@@ -871,19 +902,19 @@ footer b{color:#475569}
     var n = ch.name, m = MONTHS[today.getMonth()];
     var he = ch.g === "m";
     if(tpl==="absent"){
-      return "مساء الخير،\nالنهاردة " + n + " " + (he?"ما جاش":"ما جاتش") + " الحضانة، وحبينا نطمن حضرتك إننا سألنا عليه.\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، حضانة نجوم.";
+      return "مساء الخير،\nالنهاردة " + n + " " + (he?"ما جاش":"ما جاتش") + " الحضانة، وحبينا نطمن حضرتك إننا سألنا عليه.\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + (window.NURSERY_NAME || "حضانة نجوم") + ".";
     }
     if(tpl==="late"){
       var out = outstanding(ch);
       if(!out){
-        return "مساء الخير،\nفاتورة شهر " + m + " لـ " + n + " متسجلة عندنا مدفوعة، شكرًا لتعاونك.\nلو فيه أي استفسار عن الحساب احنا موجودين.\nحضانة نجوم.";
+        return "مساء الخير،\nفاتورة شهر " + m + " لـ " + n + " متسجلة عندنا مدفوعة، شكرًا لتعاونك.\nلو فيه أي استفسار عن الحساب احنا موجودين.\n" + (window.NURSERY_NAME || "حضانة نجوم") + ".";
       }
-      return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + egp(out) + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، حضانة نجوم.";
+      return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + egp(out) + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + (window.NURSERY_NAME || "حضانة نجوم") + ".";
     }
     if(tpl==="bring"){
-      return "مساء الخير،\nتذكير صغير لـ " + n + " بكرة:\n• لبس تغيير\n• مناديل ورقية\n• الأكل أو الساندوتش بتاعه\n• الشنطة فيها اسمه\nلو فيه حاجة ناقصة عندنا احنا مجهزينها.\nشكرًا، حضانة نجوم.";
+      return "مساء الخير،\nتذكير صغير لـ " + n + " بكرة:\n• لبس تغيير\n• مناديل ورقية\n• الأكل أو الساندوتش بتاعه\n• الشنطة فيها اسمه\nلو فيه حاجة ناقصة عندنا احنا مجهزينها.\nشكرًا، " + (window.NURSERY_NAME || "حضانة نجوم") + ".";
     }
-    return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " " + (he?"بقى":"بقت") + " مبسوط ومشارك في الأنشطة.\nسعداء إنه معانا، حضانة نجوم.";
+    return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " " + (he?"بقى":"بقت") + " مبسوط ومشارك في الأنشطة.\nسعداء إنه معانا، " + (window.NURSERY_NAME || "حضانة نجوم") + ".";
   }
 
   function renderMsg(){
