@@ -529,7 +529,11 @@ footer b{color:#475569}
             if(typeof ch.phone !== "string") ch.phone = "";
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
           });
-          if(!s.exp || typeof s.exp !== "object") s.exp = {};
+          if(!s.exp || typeof s.exp !== "object"){
+            /* بيانات قديمة من غير مصروفات: النموذج التجريبي بيملاها بأمثلة، ونسخة الحضانة بتفضل فاضية */
+            s.exp = {};
+            if(document.getElementById("resetBtn")) s.exp[monthKey(new Date())] = seedExpenses(new Date());
+          }
           Object.keys(s.exp).forEach(function(k){
             if(Object.prototype.toString.call(s.exp[k]) !== "[object Array]") s.exp[k] = [];
           });
