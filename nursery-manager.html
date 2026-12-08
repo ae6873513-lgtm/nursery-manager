@@ -68,18 +68,27 @@ section[hidden]{display:none}
 .att-sum .p b{color:var(--green)}
 .att-sum .a b{color:var(--amber)}
 .att-sum .dot{color:#cbd5d2;margin:0 5px}
+.fee-foot{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);
+  display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:12px;color:var(--muted);line-height:1.4}
+.fee-foot .adj{color:var(--amber);font-weight:600}
+.fee-foot .icon-btn{flex:0 0 auto}
+.fee-foot .lbl{flex:1 1 auto;min-width:0}
 /* على الشاشات الضيقة الزرار والحالة بينزلوا سطر لوحدهم، والاسم ياخد عرضه */
 @media (max-width:389px){
-  #attList .row.stack .rtop,#kidsList .row.stack .rtop{flex-wrap:wrap;row-gap:8px}
+  #attList .row.stack .rtop,#kidsList .row.stack .rtop,#feeList .row.stack .rtop{flex-wrap:wrap;row-gap:8px}
   #attList .row.stack .rtop .rmain{min-width:10em}
-  #kidsList .row.stack .rtop .rmain{min-width:8em}
-  #attList .row.stack .rtop .btn{flex:1 1 auto;min-height:38px}
+  #kidsList .row.stack .rtop .rmain,#feeList .row.stack .rtop .rmain{min-width:8em}
+  #attList .row.stack .rtop .btn,#feeList .row.stack .rtop .btn{flex:1 1 auto;min-height:38px}
+  #feeList .row.stack .rtop .pill{margin-inline-start:0}
 }
 .pill{font-size:11px;padding:3px 8px;border-radius:999px;white-space:nowrap;font-weight:600}
 .pill.in{background:var(--green-soft);color:var(--green)}
 .pill.out{background:var(--grey-soft);color:var(--grey)}
 .pill.abs{background:var(--amber-soft);color:var(--amber)}
 .pill.paid{background:var(--green-soft);color:var(--green)}
+.pill.adj{background:var(--soft);color:var(--primary-dark)}
+.mb-pills{display:flex;align-items:center;gap:6px;flex:0 0 auto}
 .pill.due{background:var(--amber-soft);color:var(--amber)}
 
 .btn{border:0;font:inherit;font-size:13.5px;font-weight:600;border-radius:11px;padding:9px 13px;
@@ -156,6 +165,23 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
 #esheet .err{color:#b91c1c;font-size:12.5px;margin:2px 2px 8px;min-height:16px}
 #esheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
 #esheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+
+#asheet{position:fixed;inset:0;z-index:60;display:none}
+#asheet.on{display:block}
+#asheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
+#asheet .panel{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  max-height:92vh;overflow:auto;max-width:640px;margin:0 auto}
+#asheet h3{margin:0 0 6px;font-size:16px}
+#asheet .sub{font-size:12.5px;color:var(--muted);margin:0 2px 12px;line-height:1.7}
+#asheet .fl{margin-bottom:10px}
+#asheet input{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;
+  border:1px solid var(--line);background:#fff;color:var(--ink)}
+#asheet input:focus{outline:2px solid var(--primary);outline-offset:1px}
+#asheet .err{color:#b91c1c;font-size:12.5px;margin:2px 2px 8px;min-height:16px}
+#asheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
+#asheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+#asheet .btn.line{width:100%;margin-top:10px;padding:11px;font-size:13px}
 .exp-amt{font-size:14px;font-weight:700;color:var(--ink);white-space:nowrap}
 .backup{display:flex;gap:4px 8px;align-items:center;justify-content:center;flex-wrap:wrap;margin-top:8px}
 .backup .sep{color:#cbd5d2}
@@ -241,9 +267,9 @@ footer b{color:#475569}
       <div class="stat warn"><span class="n" id="fDue">0</span><span class="l">متأخرات الشهر (جنيه)</span></div>
       <div class="stat ok"><span class="n" id="fPaid">0</span><span class="l">اتحصّل (جنيه)</span></div>
     </div>
-    <div class="monthbar"><span>فاتورة شهر <b id="monthLabel">—</b></span><span class="pill due" id="unpaidCount">0 متأخر</span></div>
+    <div class="monthbar"><span>فاتورة شهر <b id="monthLabel">—</b></span><span class="mb-pills"><span class="pill adj" id="adjCount" hidden>0 متعدل</span><span class="pill due" id="unpaidCount">0 متأخر</span></span></div>
     <div class="sect-title" id="feeTotalLine">—</div>
-    <p class="hint" style="margin:0 2px 10px">المبالغ دي جاية من تاب الأطفال — تقدر تعدّل مبلغ أي طفل من هناك.</p>
+    <p class="hint" style="margin:0 2px 10px">المبلغ المطلوب بيبدأ من المبلغ الشهري، وتقدر تعدّله لشهر واحد بس من هنا (خصم أو زيادة) من غير ما يتغير المبلغ الشهري.</p>
     <div class="list" id="feeList"></div>
   </section>
 
@@ -384,6 +410,24 @@ footer b{color:#475569}
   </div>
 </div>
 
+<div id="asheet" aria-hidden="true">
+  <div class="back" id="asheetBack"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="asheetTitle">
+    <h3 id="asheetTitle">مبلغ الشهر</h3>
+    <p class="sub" id="asheetInfo"></p>
+    <div class="fl">
+      <label class="field" for="aAmount">المبلغ المطلوب الشهر ده (جنيه)</label>
+      <input id="aAmount" type="number" inputmode="numeric" min="0" step="50">
+    </div>
+    <div class="err" id="aErr"></div>
+    <div class="sheet-actions">
+      <button class="btn muted" id="asheetCancel">إلغاء</button>
+      <button class="btn" id="asheetSave">حفظ</button>
+    </div>
+    <button class="btn line" id="asheetReset">رجّع للمبلغ الشهري</button>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -462,11 +506,15 @@ footer b{color:#475569}
     att[dayKey(today)] = attToday;
     var pay = {};
     ["c02","c04","c06","c08","c11"].forEach(function(id){ pay[id] = true; });
+    /* مبلغين متعدلين الشهر ده في النموذج: خصم لأختين وزيادة مواصلات */
+    var amtMonth = {c04:1200, c08:2050};
+    var amt = {}; amt[monthKey(today)] = amtMonth;
     return {
       children: SEED.slice(),
       att: att,
       pay: (function(){ var o={}; o[monthKey(today)] = pay; return o; })(),
-      exp: (function(){ var o={}; o[monthKey(today)] = seedExpenses(today); return o; })()
+      exp: (function(){ var o={}; o[monthKey(today)] = seedExpenses(today); return o; })(),
+      amt: amt
     };
   }
 
@@ -483,6 +531,7 @@ footer b{color:#475569}
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
             if(typeof ch.since !== "string") ch.since = "";
           });
+          s.amt = normAmt(s.amt);
           if(!s.exp || typeof s.exp !== "object"){
             /* بيانات قديمة من غير مصروفات: النموذج التجريبي بيملاها بأمثلة، ونسخة الحضانة بتفضل فاضية */
             s.exp = {};
@@ -514,6 +563,51 @@ footer b{color:#475569}
   function todayPay(){
     if(!state.pay[MK]) state.pay[MK] = {};
     return state.pay[MK];
+  }
+
+  /* ---------- مبلغ الشهر ----------
+     المبلغ المطلوب لكل طفل بيبدأ من المبلغ الشهري اللي في تاب الأطفال.
+     لو اتعدّل لشهر معين، التعديل بيتحفظ للشهر ده بس (خصم أو زيادة)،
+     والمبلغ الشهري نفسه بيفضل زي ما هو. */
+  function normAmt(o){
+    var out = {};
+    if(!o || typeof o !== "object") return out;
+    Object.keys(o).forEach(function(mk){
+      var m = o[mk];
+      if(!m || typeof m !== "object") return;
+      var clean = {};
+      Object.keys(m).forEach(function(cid){
+        var v = Number(m[cid]);
+        if(isFinite(v) && v >= 0) clean[cid] = Math.round(v);
+      });
+      if(Object.keys(clean).length) out[mk] = clean;
+    });
+    return out;
+  }
+  function monthAmt(){
+    if(!state.amt) state.amt = {};
+    if(!state.amt[MK]) state.amt[MK] = {};
+    return state.amt[MK];
+  }
+  function amtOverride(chId){
+    var m = (state.amt && state.amt[MK]) ? state.amt[MK] : null;
+    if(!m) return null;
+    var v = m[chId];
+    return (typeof v === "number" && isFinite(v) && v >= 0) ? v : null;
+  }
+  function feeOf(ch){
+    var v = amtOverride(ch.id);
+    return v === null ? ch.fee : v;
+  }
+  function isAdj(ch){
+    var v = amtOverride(ch.id);
+    return v !== null && v !== ch.fee;
+  }
+  function setAmt(chId, amount){
+    var m = monthAmt();
+    if(amount === null || amount === undefined){ delete m[chId]; }
+    else { m[chId] = Math.round(Number(amount) || 0); }
+    if(!Object.keys(m).length) delete state.amt[MK];
   }
 
   /* ---------- حضر/غاب الشهر ده ----------
@@ -604,19 +698,28 @@ footer b{color:#475569}
   /* ---------- الفواتير ---------- */
   function renderFees(){
     var pay = todayPay(), list = document.getElementById("feeList"), html = "";
-    var due=0, paid=0, total=0, unpaid=0;
+    var due=0, paid=0, total=0, unpaid=0, adjusted=0;
     state.children.forEach(function(ch){
-      total += ch.fee;
+      var amt = feeOf(ch), adj = isAdj(ch);
+      total += amt;
+      if(adj) adjusted++;
       var isPaid = !!pay[ch.id];
-      if(isPaid) paid += ch.fee; else { due += ch.fee; unpaid++; }
+      if(isPaid) paid += amt; else { due += amt; unpaid++; }
       var pill = isPaid ? '<span class="pill paid">مدفوع</span>' : '<span class="pill due">متأخر</span>';
       var btn = isPaid
         ? '<button class="btn muted sm" data-act="unpay" data-id="'+ch.id+'">تراجع</button>'
         : '<button class="btn" data-act="pay" data-id="'+ch.id+'">تسجيل دفع</button>';
-      html += '<div class="row"><div class="avatar">'+esc(initials(ch.name))+'</div>'
+      var foot = adj
+        ? '<span class="lbl adj">متعدل الشهر ده · بدل ' + egp(ch.fee) + '</span>'
+        : '<span class="lbl">زي المبلغ الشهري</span>';
+      html += '<div class="row stack"><div class="rtop">'
+        + '<div class="avatar">'+esc(initials(ch.name))+'</div>'
         + '<div class="rmain"><div class="rname">'+esc(ch.name)+'</div>'
-        + '<div class="rsub fee-amt">'+egp(ch.fee)+'</div></div>'
-        + pill + btn + '</div>';
+        + '<div class="rsub fee-amt">'+egp(amt)+'</div></div>'
+        + pill + btn + '</div>'
+        + '<div class="fee-foot">' + foot
+        + '<button class="icon-btn" data-act="amt" data-id="'+ch.id+'">تعديل المبلغ</button>'
+        + '</div></div>';
     });
     if(!state.children.length){
       html = '<div class="empty">مفيش أطفال، فمفيش فواتير لسه.<br>أضف الأطفال والمبلغ الشهري من تاب <b>الأطفال</b>، والإجمالي هيتحسب لوحده.'
@@ -626,6 +729,9 @@ footer b{color:#475569}
     document.getElementById("fDue").textContent = due.toLocaleString("en-US");
     document.getElementById("fPaid").textContent = paid.toLocaleString("en-US");
     document.getElementById("feeTotalLine").textContent = "إجمالي الشهر " + egp(total) + " · " + state.children.length + " طفل";
+    var adjPill = document.getElementById("adjCount");
+    adjPill.textContent = adjusted + " متعدل";
+    adjPill.hidden = !adjusted;
     document.getElementById("monthLabel").textContent = MONTHS[today.getMonth()] + " " + today.getFullYear();
     document.getElementById("unpaidCount").textContent = unpaid + " متأخر";
     document.getElementById("unpaidCount").className = "pill " + (unpaid ? "due" : "paid");
@@ -653,7 +759,7 @@ footer b{color:#475569}
       return a.date < b.date ? 1 : -1;
     });
     var totalExp = 0, paid = 0, due = 0, pay = todayPay();
-    state.children.forEach(function(ch){ if(pay[ch.id]) paid += ch.fee; else due += ch.fee; });
+    state.children.forEach(function(ch){ var amt = feeOf(ch); if(pay[ch.id]) paid += amt; else due += amt; });
     items.forEach(function(e){ totalExp += Number(e.amount) || 0; });
 
     var list = document.getElementById("expList"), html = "";
@@ -759,6 +865,67 @@ footer b{color:#475569}
     toast("تم حذف المصروف");
   }
 
+  /* ---------- شيت مبلغ الشهر ---------- */
+  var asheet = document.getElementById("asheet");
+  var amtId = null;
+
+  function openAmtSheet(id){
+    var ch = childById(id);
+    if(!ch) return;
+    amtId = id;
+    document.getElementById("asheetTitle").textContent = "مبلغ " + ch.name + " في " + MONTHS[today.getMonth()];
+    document.getElementById("asheetInfo").textContent =
+      "المبلغ الشهري في تاب الأطفال: " + egp(ch.fee)
+      + ". اللي هتكتبه هنا للشهر ده بس، والمبلغ الشهري مش هيتغير.";
+    document.getElementById("aAmount").value = feeOf(ch);
+    document.getElementById("aErr").textContent = "";
+    var resetBtn = document.getElementById("asheetReset");
+    resetBtn.textContent = "رجّع للمبلغ الشهري (" + egp(ch.fee) + ")";
+    resetBtn.hidden = !isAdj(ch);
+    asheet.classList.add("on");
+    asheet.setAttribute("aria-hidden","false");
+    setTimeout(function(){ document.getElementById("aAmount").focus(); }, 80);
+  }
+  function closeAmtSheet(){
+    asheet.classList.remove("on");
+    asheet.setAttribute("aria-hidden","true");
+    amtId = null;
+  }
+  function afterAmtChange(){
+    save();
+    closeAmtSheet();
+    renderFees();
+    renderExp();
+    renderMsg();
+  }
+  function saveAmtSheet(){
+    var ch = childById(amtId);
+    if(!ch) return;
+    var raw = document.getElementById("aAmount").value.trim();
+    var err = document.getElementById("aErr");
+    var v = Number(String(raw).replace(/[^\d.]/g,""));
+    if(raw === "" || !isFinite(v) || v < 0){
+      err.textContent = "اكتب المبلغ بالجنيه (رقم من صفر وأكبر).";
+      return;
+    }
+    v = Math.round(v);
+    if(v === ch.fee){
+      setAmt(ch.id, null);
+      toast("مبلغ " + ch.name + " رجع للمبلغ الشهري");
+    } else {
+      setAmt(ch.id, v);
+      toast("مبلغ " + ch.name + " الشهر ده: " + egp(v));
+    }
+    afterAmtChange();
+  }
+  function resetAmt(){
+    var ch = childById(amtId);
+    if(!ch) return;
+    setAmt(ch.id, null);
+    toast("رجّعنا مبلغ " + ch.name + " للمبلغ الشهري");
+    afterAmtChange();
+  }
+
   /* ---------- الأطفال ---------- */
   function renderKids(){
     var list = document.getElementById("kidsList"), html = "";
@@ -834,6 +1001,7 @@ footer b{color:#475569}
     state.children = state.children.filter(function(c){ return c.id !== id; });
     Object.keys(state.att).forEach(function(k){ delete state.att[k][id]; });
     Object.keys(state.pay).forEach(function(k){ delete state.pay[k][id]; });
+    Object.keys(state.amt || {}).forEach(function(k){ delete state.amt[k][id]; });
     save();
     fillChildSelect();
     renderAll();
@@ -852,6 +1020,9 @@ footer b{color:#475569}
     Object.keys(state.pay).forEach(function(k){
       Object.keys(state.pay[k]).forEach(function(id){ if(!keepIds[id]) delete state.pay[k][id]; });
     });
+    Object.keys(state.amt || {}).forEach(function(k){
+      Object.keys(state.amt[k]).forEach(function(id){ if(!keepIds[id]) delete state.amt[k][id]; });
+    });
     state.children = keep;
     save();
     fillChildSelect();
@@ -869,7 +1040,7 @@ footer b{color:#475569}
   }
   function outstanding(ch){
     var pay = todayPay();
-    return pay[ch.id] ? 0 : ch.fee;
+    return pay[ch.id] ? 0 : feeOf(ch);
   }
 
   function buildMessage(){
@@ -957,6 +1128,7 @@ footer b{color:#475569}
     if(act==="add"){ openSheet(null); return; }
     if(act==="edit"){ openSheet(id); return; }
     if(act==="del"){ deleteChild(id); return; }
+    if(act==="amt"){ openAmtSheet(id); return; }
     if(act==="in"){
       att[id] = {in: nowHM(), out:null};
       toast("تم تسجيل حضور " + (childById(id)||{}).name);
@@ -1046,6 +1218,15 @@ footer b{color:#475569}
     if(e.key === "Enter") saveExpSheet();
   });
 
+  /* ---------- أحداث مبلغ الشهر ---------- */
+  document.getElementById("asheetCancel").addEventListener("click", closeAmtSheet);
+  document.getElementById("asheetBack").addEventListener("click", closeAmtSheet);
+  document.getElementById("asheetSave").addEventListener("click", saveAmtSheet);
+  document.getElementById("asheetReset").addEventListener("click", resetAmt);
+  document.getElementById("aAmount").addEventListener("keydown", function(e){
+    if(e.key === "Enter") saveAmtSheet();
+  });
+
   /* ---------- نسخة احتياطية ---------- */
   function backupPayload(){
     return { app:"nursery-manager", v:2, at:new Date().toISOString(), state: state };
@@ -1076,6 +1257,7 @@ footer b{color:#475569}
       ch.since = typeof ch.since === "string" ? ch.since : "";
       ch.fee = Number(ch.fee) || 0;
     });
+    s.amt = normAmt(s.amt);
     Object.keys(s.exp).forEach(function(k){
       if(Object.prototype.toString.call(s.exp[k]) !== "[object Array]"){ s.exp[k] = []; return; }
       s.exp[k] = s.exp[k].filter(function(e){ return e && e.date && e.type; }).map(function(e){
