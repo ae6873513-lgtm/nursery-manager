@@ -661,14 +661,23 @@ footer b{color:#475569}
     });
     return s;
   }
+  /* صيغة العدد بالعربي: يوم واحد / يومين / 6 أيام / 14 يوم */
+  function daysText(n){
+    n = Number(n) || 0;
+    if(!n) return "0 يوم";
+    if(n === 1) return "يوم واحد";
+    if(n === 2) return "يومين";
+    if(n <= 10) return n + " أيام";
+    return n + " يوم";
+  }
   function monthLine(chId){
     var s = monthStats(chId);
     if(!s.present && !s.absent) return '<div class="att-sum">مفيش أيام مسجلة الشهر ده</div>';
     return '<div class="att-sum">'
-      + '<span><span class="p"><b>حضر ' + s.present + '</b> يوم</span>'
+      + '<span><span class="p"><b>حضر ' + daysText(s.present) + '</b></span>'
       + '<span class="dot">·</span>'
-      + '<span class="a"><b>غاب ' + s.absent + '</b></span></span>'
-      + '<span>من ' + s.open + ' أيام</span>'
+      + '<span class="a"><b>غاب ' + daysText(s.absent) + '</b></span></span>'
+      + '<span>من ' + daysText(s.open) + '</span>'
       + '</div>';
   }
 
@@ -703,7 +712,7 @@ footer b{color:#475569}
     document.getElementById("sAbs").textContent = nAbs;
     document.getElementById("attCount").textContent = "(" + state.children.length + " طفل)";
     document.getElementById("monthOpenLine").textContent =
-      "أيام الحضانة الشهر ده: " + monthOpenDays() + " يوم";
+      "أيام الحضانة الشهر ده: " + daysText(monthOpenDays());
   }
 
   /* ---------- الفواتير ---------- */
