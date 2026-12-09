@@ -250,6 +250,22 @@ footer b{color:#475569}
   color:#fff;background:var(--primary);font-family:inherit;cursor:pointer}
 #gate .gbtn:active{background:var(--primary-dark)}
 #gate .gfoot{font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.6}
+/* ---------- اختيار البيانات القديمة ---------- */
+#legacyBox{position:fixed;inset:0;z-index:9000;background:rgba(11,93,87,.3);
+  display:flex;align-items:flex-end;justify-content:center;padding:16px;
+  padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+#legacyBox .lcard{width:100%;max-width:430px;background:#fff;border:1px solid var(--line);
+  border-radius:18px;box-shadow:0 12px 34px rgba(11,93,87,.22);padding:18px 16px 12px}
+#legacyBox h3{margin:0 0 7px;font-size:16px;font-weight:700}
+#legacyBox p{margin:0 0 13px;font-size:13.5px;color:var(--muted);line-height:1.7}
+#legacyBox .lrow{display:flex;flex-direction:column;gap:8px}
+#legacyBox button{border:0;border-radius:13px;padding:13px;font-size:15px;font-weight:700;
+  font-family:inherit;cursor:pointer}
+#legacyBox .lstart{background:var(--primary);color:#fff}
+#legacyBox .lcopy{background:var(--soft);color:var(--primary-dark);border:1px solid #cfe7e3}
+#legacyBox .lskip{width:100%;margin-top:8px;background:none;color:var(--muted);
+  font-weight:600;font-size:13px;padding:9px}
+.switchrow{margin-top:12px;text-align:center}
 </style>
 </head>
 <body>
@@ -380,6 +396,7 @@ footer b{color:#475569}
     <input id="importInput" type="file" accept="application/json,.json" hidden>
   </div>
   <div class="bk-hint">النسخة بتنزل ملف صغير على الموبايل، وتقدر ترجّعه على أي جهاز تاني بنفس البيانات.</div>
+  <div class="switchrow"><button class="reset" id="switchBtn">تغيير كود الحضانة</button></div>
 </footer>
 
 <nav>
@@ -508,19 +525,22 @@ footer b{color:#475569}
     if(!exp || exp < todayStr()) return {s:"expired"};
     return {s:"ok", name: row[0] || "حضانة"};
   }
-  function openApp(name){
+  function openApp(code, name){
+    window.NURSERY_CODE = code;
     window.NURSERY_NAME = name;
     var b = document.getElementById("nurseryName");
     if(b) b.textContent = name;
     try{ document.title = name + " — أداة إدارة الحضانة"; }catch(e){}
     if(gate && gate.parentNode) gate.parentNode.removeChild(gate);
+    /* الأداة بتبدأ بعد ما الكود يتأكد، ومخزن البيانات بيتحدد من الكود */
+    if(typeof window.__nurseryBoot === "function") window.__nurseryBoot();
   }
 
   /* لو نفس الكود فتح قبل كده في نفس التاب ولسه شغال، منسألش تاني */
   try{
     var saved = sessionStorage.getItem(SKEY);
     var r0 = saved ? check(saved) : null;
-    if(r0 && r0.s === "ok"){ openApp(r0.name); return; }
+    if(r0 && r0.s === "ok"){ openApp(saved, r0.name); return; }
   }catch(e){}
 
   form.addEventListener("submit", function(ev){
@@ -530,7 +550,7 @@ footer b{color:#475569}
     var r = check(typed);
     if(r.s === "ok"){
       try{ sessionStorage.setItem(SKEY, typed); }catch(e){}
-      openApp(r.name);
+      openApp(typed, r.name);
     } else if(r.s === "expired"){
       err.textContent = "اشتراك الحضانة انتهى. كلّم أحمد عشان تجدد الاشتراك.";
       input.value = "";
@@ -548,28 +568,19 @@ footer b{color:#475569}
 (function(){
   "use strict";
 
-  var KEY = "nursery-demo-v2";
+  /* ---------- مخزن مستقل لكل حضانة ----------
+     كل كود ليه مفتاحه الخاص، فحضانة مش بتشوف بيانات حضانة تانية على نفس الجهاز،
+     والنسخة دي مش بتقرا ولا بتكتب في مخزن النموذج التجريبي خالص.
+     المفتاح القديم (اللي كان مشترك بين الديمو والنسخ بالكود) سايبناه زي ما هو،
+     وبنسأل الحضانة أول مرة تفتح لو عايزة تنقل منه. */
+  var LEGACY_KEY = "nursery-demo-v2";
+  var KEY  = null;   /* بيتحدد من الكود في boot() */
+  var CODE = null;
   var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
   var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 
-  var SEED = [
-    {id:"c01",name:"يوسف محمد",fee:1600,g:"m"},
-    {id:"c02",name:"مريم أحمد",fee:1600,g:"f"},
-    {id:"c03",name:"عمر خالد",fee:1800,g:"m"},
-    {id:"c04",name:"لينا سامي",fee:1500,g:"f"},
-    {id:"c05",name:"حمزة إبراهيم",fee:1700,g:"m"},
-    {id:"c06",name:"نور الدين",fee:1600,g:"m"},
-    {id:"c07",name:"سلمى فتحي",fee:1500,g:"f"},
-    {id:"c08",name:"آدم مصطفى",fee:1900,g:"m"},
-    {id:"c09",name:"هنا وليد",fee:1600,g:"f"},
-    {id:"c10",name:"كريم عادل",fee:1750,g:"m"},
-    {id:"c11",name:"ملك حسن",fee:1500,g:"f"},
-    {id:"c12",name:"زين شريف",fee:1650,g:"m"}
-  ];
-
-  /* الأرقام للعرض بس، والأطفال دول أمثلة نقدر نمسحها بضغطة */
-  var DEMO_PHONES = {c01:"01001234567", c02:"01112345678", c03:"01223456789"};
-  SEED.forEach(function(ch){ ch.example = true; ch.phone = DEMO_PHONES[ch.id] || ""; });
+  /* نسخة الحضانة مالهاش بيانات تجريبية: أول ما الكود يفتح بتفضل فاضية
+     إلا لو الحضانة اختارت تنقل بياناتها القديمة بنفسها. */
 
   function two(n){ return (n<10?"0":"") + n; }
   function dayKey(d){ return d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate()); }
@@ -580,109 +591,8 @@ footer b{color:#475569}
   function esc(s){ return String(s).replace(/[&<>"']/g, function(c){
     return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
 
-  /* مصروفات تجريبية للشهر الحالي — بتتمسح مع زرار رجّع البيانات التجريبية */
-  function seedExpenses(t){
-    function d(day){ return monthKey(t) + "-" + two(Math.min(day, t.getDate())); }
-    return [
-      {id:"e01", date:d(1), type:"مرتبات",      amount:9500, note:"مرتبات المدرسين والمساعدة"},
-      {id:"e02", date:d(1), type:"إيجار",       amount:4500, note:""},
-      {id:"e03", date:d(4), type:"كهربا ومياه", amount:950,  note:"فاتورة الشهر"},
-      {id:"e04", date:d(6), type:"مستلزمات",    amount:1850, note:"ألوان وورق ووجبات خفيفة"},
-      {id:"e05", date:d(7), type:"صيانة",       amount:600,  note:"إصلاح السخان"},
-      {id:"e06", date:d(8), type:"أخرى",        amount:350,  note:"مواصلات ومشاوير"}
-    ];
-  }
+  var state = null;
 
-  /* غياب محدد لكل طفل في النموذج التجريبي، عشان أرقام حضر/غاب تبان حقيقية */
-  var SEED_ABSENT = {c02:[2,7], c05:[3], c07:[6], c09:[1], c10:[6], c11:[2], c12:[7]};
-
-  function seedState(){
-    var today = new Date();
-    var att = {};
-    var times = ["08:05","08:12","08:20","08:24","08:31","08:38","08:44","08:50"];
-    var outs = ["13:35","13:40","13:50","14:00","14:05","14:10"];
-    /* الأيام اللي فاتت من الشهر: الحضانة فاتحة من الأحد للخميس، والجمعة والسبت قفل */
-    for(var d=1; d<today.getDate(); d++){
-      var dt = new Date(today.getFullYear(), today.getMonth(), d), wd = dt.getDay();
-      if(wd === 5 || wd === 6) continue;
-      var rec = {};
-      SEED.forEach(function(ch, i){
-        if((SEED_ABSENT[ch.id] || []).indexOf(d) >= 0) return;
-        rec[ch.id] = { in: times[(i+d) % times.length], out: outs[(i+d) % outs.length] };
-      });
-      if(Object.keys(rec).length) att[dayKey(dt)] = rec;
-    }
-    /* النهاردة: أول 8 أطفال زي الأول */
-    var attToday = {};
-    for(var i=0;i<8;i++){ attToday[SEED[i].id] = {in:times[i], out:null}; }
-    attToday[SEED[0].id].out = "13:40";
-    attToday[SEED[2].id].out = "14:05";
-    att[dayKey(today)] = attToday;
-    var pay = {};
-    ["c02","c04","c06","c08","c11"].forEach(function(id){ pay[id] = true; });
-    /* مبلغين متعدلين الشهر ده في النموذج: خصم لأختين وزيادة مواصلات */
-    var amtMonth = {c04:1200, c08:2050};
-    var amt = {}; amt[monthKey(today)] = amtMonth;
-    return {
-      children: SEED.slice(),
-      att: att,
-      pay: (function(){ var o={}; o[monthKey(today)] = pay; return o; })(),
-      exp: (function(){ var o={}; o[monthKey(today)] = seedExpenses(today); return o; })(),
-      amt: amt
-    };
-  }
-
-  var state = load();
-
-  function load(){
-    try{
-      var raw = localStorage.getItem(KEY);
-      if(raw){
-        var s = JSON.parse(raw);
-        if(s && Object.prototype.toString.call(s.children)==="[object Array]" && s.att && s.pay){
-          s.children.forEach(function(ch){
-            if(typeof ch.phone !== "string") ch.phone = "";
-            if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
-            if(typeof ch.since !== "string") ch.since = "";
-          });
-          s.amt = normAmt(s.amt);
-          if(!s.exp || typeof s.exp !== "object"){
-            /* بيانات قديمة من غير مصروفات: النموذج التجريبي بيملاها بأمثلة، ونسخة الحضانة بتفضل فاضية */
-            s.exp = {};
-            if(document.getElementById("resetBtn")) s.exp[monthKey(new Date())] = seedExpenses(new Date());
-          }
-          Object.keys(s.exp).forEach(function(k){
-            if(Object.prototype.toString.call(s.exp[k]) !== "[object Array]") s.exp[k] = [];
-          });
-          return s;
-        }
-      }
-    }catch(e){}
-    var fresh = seedState();
-    save(fresh);
-    return fresh;
-  }
-  function save(s){
-    try{ localStorage.setItem(KEY, JSON.stringify(s||state)); }catch(e){}
-  }
-
-  var today = new Date();
-  var TK = dayKey(today);
-  var MK = monthKey(today);
-
-  function todayAtt(){
-    if(!state.att[TK]) state.att[TK] = {};
-    return state.att[TK];
-  }
-  function todayPay(){
-    if(!state.pay[MK]) state.pay[MK] = {};
-    return state.pay[MK];
-  }
-
-  /* ---------- مبلغ الشهر ----------
-     المبلغ المطلوب لكل طفل بيبدأ من المبلغ الشهري اللي في تاب الأطفال.
-     لو اتعدّل لشهر معين، التعديل بيتحفظ للشهر ده بس (خصم أو زيادة)،
-     والمبلغ الشهري نفسه بيفضل زي ما هو. */
   function normAmt(o){
     var out = {};
     if(!o || typeof o !== "object") return out;
@@ -698,6 +608,139 @@ footer b{color:#475569}
     });
     return out;
   }
+
+  function emptyState(){
+    return {children:[], att:{}, pay:{}, exp:{}, amt:{}};
+  }
+
+  /* بيقرا من مخزن الحضانة الحالية بس */
+  function load(){
+    try{
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var s = JSON.parse(raw);
+        if(s && Object.prototype.toString.call(s.children)==="[object Array]" && s.att && s.pay){
+          s.children.forEach(function(ch){
+            if(typeof ch.phone !== "string") ch.phone = "";
+            if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
+            if(typeof ch.since !== "string") ch.since = "";
+          });
+          s.amt = normAmt(s.amt);
+          if(!s.exp || typeof s.exp !== "object") s.exp = {};
+          Object.keys(s.exp).forEach(function(k){
+            if(Object.prototype.toString.call(s.exp[k]) !== "[object Array]") s.exp[k] = [];
+          });
+          return s;
+        }
+      }
+    }catch(e){}
+    var fresh = emptyState();
+    save(fresh);
+    return fresh;
+  }
+  function save(s){
+    try{ localStorage.setItem(KEY, JSON.stringify(s||state)); }catch(e){}
+  }
+
+  /* ---------- التشغيل ---------- */
+  var booted = false;
+  function boot(){
+    if(booted) return;
+    CODE = String(window.NURSERY_CODE || "").trim().toUpperCase();
+    if(!CODE) return;                 /* لسه مفيش كود — شاشة الكود هي اللي شغالة */
+    booted = true;
+    KEY = "nursery-store-" + CODE;    /* مخزن الحضانة دي بس */
+    var today = new Date();
+    var TK = dayKey(today);
+    var MK = monthKey(today);
+    state = load();
+
+  /* ---------- البيانات القديمة: اختيار مرة واحدة ---------- */
+  function legacyChoiceKey(){ return KEY + ":legacy-choice"; }
+  function legacyRaw(){
+    try{ return localStorage.getItem(LEGACY_KEY); }catch(e){ return null; }
+  }
+  function markLegacyChoice(v){
+    try{ localStorage.setItem(legacyChoiceKey(), v); }catch(e){}
+  }
+  function copyLegacyIntoStore(){
+    var raw = legacyRaw(), s = null;
+    if(!raw) return 0;
+    try{ s = normalizeState(JSON.parse(raw)); }catch(e){ s = null; }
+    if(!s) return 0;
+    state = s;
+    save();                    /* بيتحفظ في مخزن الحضانة دي بس، والقديم زي ما هو */
+    fillChildSelect();
+    renderAll();
+    return s.children.length;
+  }
+  /* بنسأل بس لو: الحضانة دي لسه فاضية، ومحدش سألها قبل كده، وفيه بيانات قديمة على الجهاز */
+  function maybeOfferLegacy(){
+    if(state.children.length) return;
+    var decided = null;
+    try{ decided = localStorage.getItem(legacyChoiceKey()); }catch(e){}
+    if(decided) return;
+    if(!legacyRaw()) return;
+    showLegacyChoice();
+  }
+  function showLegacyChoice(){
+    var box = document.createElement("div");
+    box.id = "legacyBox";
+    box.setAttribute("role","dialog");
+    box.setAttribute("aria-modal","true");
+    box.setAttribute("aria-labelledby","legacyTitle");
+    box.innerHTML =
+      '<div class="lcard">' +
+        '<h3 id="legacyTitle">فيه بيانات قديمة على الجهاز ده</h3>' +
+        '<p>قبل كده كانت البيانات بتتحفظ في مكان واحد مشترك، فممكن يكون فيه بيانات ' +
+          'من النموذج التجريبي أو بيانات سجّلتها قبل كده. البيانات دي لسه موجودة ومش هتتمسح. ' +
+          'تحب الحضانة دي تبدأ إزاي؟</p>' +
+        '<div class="lrow">' +
+          '<button type="button" class="lstart" id="legacyStart">ابدأ فاضية</button>' +
+          '<button type="button" class="lcopy" id="legacyCopy">انقل البيانات القديمة للحضانة دي</button>' +
+        '</div>' +
+        '<button type="button" class="lskip" id="legacySkip">سيبها فاضية دلوقتي</button>' +
+      '</div>';
+    document.body.appendChild(box);
+    function close(){ if(box.parentNode) box.parentNode.removeChild(box); }
+    document.getElementById("legacyStart").addEventListener("click", function(){
+      markLegacyChoice("empty"); close(); toast("تمام، بدأنا فاضية");
+    });
+    document.getElementById("legacySkip").addEventListener("click", function(){
+      markLegacyChoice("empty"); close();
+    });
+    document.getElementById("legacyCopy").addEventListener("click", function(){
+      var n = copyLegacyIntoStore();
+      markLegacyChoice("copied");
+      close();
+      toast(n ? ("اتنقلت بيانات " + n + " طفل") : "البيانات القديمة مش مقروءة، بدأنا فاضية");
+    });
+  }
+
+  /* ---------- تغيير الكود (لجهاز بيتشارك بين حضانتين) ---------- */
+  function wireSwitchCode(){
+    var b = document.getElementById("switchBtn");
+    if(!b) return;
+    b.addEventListener("click", function(){
+      if(!window.confirm("هترجع لشاشة الكود وتقدر تدخل بكود تاني. بيانات الحضانة دي محفوظة. نكمل؟")) return;
+      try{ sessionStorage.removeItem("nursery-unlock-code"); }catch(e){}
+      location.reload();
+    });
+  }
+
+  function todayAtt(){
+    if(!state.att[TK]) state.att[TK] = {};
+    return state.att[TK];
+  }
+  function todayPay(){
+    if(!state.pay[MK]) state.pay[MK] = {};
+    return state.pay[MK];
+  }
+
+  /* ---------- مبلغ الشهر ----------
+     المبلغ المطلوب لكل طفل بيبدأ من المبلغ الشهري اللي في تاب الأطفال.
+     لو اتعدّل لشهر معين، التعديل بيتحفظ للشهر ده بس (خصم أو زيادة)،
+     والمبلغ الشهري نفسه بيفضل زي ما هو. */
   function monthAmt(){
     if(!state.amt) state.amt = {};
     if(!state.amt[MK]) state.amt[MK] = {};
@@ -1414,6 +1457,12 @@ footer b{color:#475569}
   fillChildSelect();
   renderAll();
   showTab("att");
+  wireSwitchCode();
+  maybeOfferLegacy();
+  }
+
+  window.__nurseryBoot = boot;
+  if(window.NURSERY_CODE) boot();
 })();
 </script>
 </body>
