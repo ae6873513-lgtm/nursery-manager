@@ -622,6 +622,7 @@ footer b{color:#475569}
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
             if(typeof ch.since !== "string") ch.since = "";
           });
+          var hadStaff = Object.prototype.toString.call(s.staff) === "[object Array]";
           if(Object.prototype.toString.call(s.staff) !== "[object Array]") s.staff = [];
           s.staff = s.staff.filter(function(p){ return p && typeof p === "object" && p.id; });
           s.staff.forEach(function(p){
@@ -629,6 +630,9 @@ footer b{color:#475569}
             if(typeof p.phone !== "string") p.phone = "";
           });
           if(!s.staffAtt || typeof s.staffAtt !== "object") s.staffAtt = {};
+          /* النموذج التجريبي: لو المتصفح فيه بيانات قديمة من غير عاملين، بنحط الأمثلة
+             (لو الأطفال لسه أمثلة). لو المستخدم مسح العاملين بنفسه، القايمة بتفضل فاضية. */
+          if(!hadStaff && s.children.some(function(c){ return c.example; })) s.staff = SEED_STAFF.slice();
           s.amt = normAmt(s.amt);
           if(!s.exp || typeof s.exp !== "object"){
             /* بيانات قديمة من غير مصروفات: النموذج التجريبي بيملاها بأمثلة، ونسخة الحضانة بتفضل فاضية */
