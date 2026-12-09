@@ -512,7 +512,7 @@ footer b{color:#475569}
 /* ============================================================
    أساسيات: تواريخ، أرقام، نصوص
    ============================================================ */
-var KEY = "academy-store-v1";
+var KEY = "tawjihi-store-v1";
 var DEFAULT_NAME = "مركز أفق للتوجيهي";
 var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
 var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
@@ -697,8 +697,10 @@ function normAmt(o){
 }
 function normalizeState(s){
   if(!s || typeof s !== "object") return null;
+  if(s.kind !== "tawjihi") return null;          /* بيانات تطبيق تاني على نفس المتصفح: تتجاهل */
   if(Object.prototype.toString.call(s.trainees) !== "[object Array]") return null;
   var base = emptyState();
+  s.kind = "tawjihi";
   s.v = 1;
   s.demo = !!s.demo;
   s.demoIds = Object.prototype.toString.call(s.demoIds) === "[object Array]" ? s.demoIds.map(String) : [];
@@ -768,6 +770,7 @@ function load(){
     }
   }catch(e){}
   var fresh = demoState();     /* أول مرة: بيانات عرض عشان يقدر يوريها */
+  fresh.kind = "tawjihi";
   state = fresh;
   save();
   return fresh;
