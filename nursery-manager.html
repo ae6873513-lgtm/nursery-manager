@@ -150,6 +150,33 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
 #sheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
 #sheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
 
+/* ---------- ولد/بنت + العاملين ---------- */
+.seg{display:flex;gap:8px}
+.seg button{flex:1 1 0;font:inherit;font-size:14px;font-weight:600;padding:10px 12px;
+  border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+.seg button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.pill.m{background:#e6f0fb;color:#1d4ed8}
+.pill.f{background:#fde8f1;color:#a12b63}
+.pill.needg{background:var(--amber-soft);color:var(--amber);border:0;font:inherit;font-size:11px;
+  padding:3px 8px;border-radius:999px;font-weight:600;cursor:pointer}
+.staff-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+
+/* ---------- شيت العاملين ---------- */
+#psheet{position:fixed;inset:0;z-index:60;display:none}
+#psheet.on{display:block}
+#psheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
+#psheet .panel{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  max-height:92vh;overflow:auto;max-width:640px;margin:0 auto}
+#psheet h3{margin:0 0 12px;font-size:16px}
+#psheet .fl{margin-bottom:10px}
+#psheet input{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;
+  border:1px solid var(--line);background:#fff;color:var(--ink)}
+#psheet input:focus{outline:2px solid var(--primary);outline-offset:1px}
+#psheet .err{color:#b91c1c;font-size:12.5px;margin:2px 2px 8px;min-height:16px}
+#psheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
+#psheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+
 /* ---------- شيت المصروفات ---------- */
 #esheet{position:fixed;inset:0;z-index:60;display:none}
 #esheet.on{display:block}
@@ -313,6 +340,21 @@ footer b{color:#475569}
     </div>
     <p class="hint">الرسالة بتتكتب باسم الطفل أوتوماتيك، ولو عليه متأخرات بتتحط في رسالة السداد. ولو مسجل رقم ولي الأمر، زر واتساب بيفتح على الرقم ده.</p>
   </section>
+
+  <!-- العاملين -->
+  <section id="tab-staff" hidden>
+    <div class="stats">
+      <div class="stat ok"><span class="n" id="pPresent">0</span><span class="l">حاضرين</span></div>
+      <div class="stat warn"><span class="n" id="pAbsent">0</span><span class="l">غايبين</span></div>
+      <div class="stat"><span class="n" id="pLeave">0</span><span class="l">أجازة</span></div>
+    </div>
+    <div class="headrow">
+      <div class="sect-title">العاملين النهاردة <span id="staffCount"></span></div>
+      <button class="btn" id="addStaffBtn">+ إضافة عامل</button>
+    </div>
+    <p class="hint" id="staffHint">سجّل حضور وغياب العاملين كل يوم. الغياب والأجازة بيتحسبوا في ملخص الشهر لكل عامل.</p>
+    <div class="list" id="staffList"></div>
+  </section>
 </main>
 
 <footer>
@@ -337,6 +379,10 @@ footer b{color:#475569}
     <svg viewBox="0 0 24 24"><path d="M12 12.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/><path d="M19 5.5h4M21 3.5v4"/></svg>
     الأطفال
   </button>
+  <button data-tab="staff" aria-label="العاملين">
+    <svg viewBox="0 0 24 24"><path d="M9 12.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/><path d="M2.5 20c0-3.3 3-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M17 6.5a2.6 2.6 0 110 5.2"/><path d="M18 14.6c2.1.5 3.5 2.2 3.5 4.4"/></svg>
+    العاملين
+  </button>
   <button data-tab="fee" aria-label="الفواتير">
     <svg viewBox="0 0 24 24"><path d="M6 3.5h12v17l-3-2-3 2-3-2-3 2z"/><path d="M9.5 8.5h5M9.5 12.5h5"/></svg>
     الفواتير
@@ -360,6 +406,13 @@ footer b{color:#475569}
       <input id="fName" type="text" autocomplete="off" placeholder="مثال: يوسف محمد">
     </div>
     <div class="fl">
+      <span class="field">ولد ولا بنت</span>
+      <div class="seg" id="fGender">
+        <button type="button" data-g="m">ولد</button>
+        <button type="button" data-g="f">بنت</button>
+      </div>
+    </div>
+    <div class="fl">
       <label class="field" for="fPhone">رقم ولي الأمر (اختياري)</label>
       <input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
     </div>
@@ -371,6 +424,30 @@ footer b{color:#475569}
     <div class="sheet-actions">
       <button class="btn muted" id="sheetCancel">إلغاء</button>
       <button class="btn" id="sheetSave">حفظ</button>
+    </div>
+  </div>
+</div>
+
+<div id="psheet" aria-hidden="true">
+  <div class="back" id="psheetBack"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="psheetTitle">
+    <h3 id="psheetTitle">إضافة عامل</h3>
+    <div class="fl">
+      <label class="field" for="pName">اسم العامل</label>
+      <input id="pName" type="text" autocomplete="off" placeholder="مثال: أستاذة هدى">
+    </div>
+    <div class="fl">
+      <label class="field" for="pRole">الوظيفة (اختياري)</label>
+      <input id="pRole" type="text" autocomplete="off" placeholder="مدرسة / مساعدة / مديرة">
+    </div>
+    <div class="fl">
+      <label class="field" for="pPhone">رقم الموبايل (اختياري)</label>
+      <input id="pPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+    </div>
+    <div class="err" id="pErr"></div>
+    <div class="sheet-actions">
+      <button class="btn muted" id="psheetCancel">إلغاء</button>
+      <button class="btn" id="psheetSave">حفظ</button>
     </div>
   </div>
 </div>
@@ -479,6 +556,13 @@ footer b{color:#475569}
     ];
   }
 
+  var SEED_STAFF = [
+    {id:"p01", name:"أستاذة هدى",  role:"مديرة الحضانة"},
+    {id:"p02", name:"أستاذة سارة", role:"مدرسة"},
+    {id:"p03", name:"أستاذ محمد",  role:"مدرّس"},
+    {id:"p04", name:"أم أحمد",     role:"مساعدة"}
+  ];
+
   /* غياب محدد لكل طفل في النموذج التجريبي، عشان أرقام حضر/غاب تبان حقيقية */
   var SEED_ABSENT = {c02:[2,7], c05:[3], c07:[6], c09:[1], c10:[6], c11:[2], c12:[7]};
 
@@ -514,7 +598,14 @@ footer b{color:#475569}
       att: att,
       pay: (function(){ var o={}; o[monthKey(today)] = pay; return o; })(),
       exp: (function(){ var o={}; o[monthKey(today)] = seedExpenses(today); return o; })(),
-      amt: amt
+      amt: amt,
+      staff: SEED_STAFF.slice(),
+      staffAtt: (function(){
+        var o = {}, d = {};
+        d.p02 = "present"; d.p03 = "absent"; d.p04 = "leave";
+        o[dayKey(today)] = d;
+        return o;
+      })()
     };
   }
 
@@ -531,6 +622,13 @@ footer b{color:#475569}
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
             if(typeof ch.since !== "string") ch.since = "";
           });
+          if(Object.prototype.toString.call(s.staff) !== "[object Array]") s.staff = [];
+          s.staff = s.staff.filter(function(p){ return p && typeof p === "object" && p.id; });
+          s.staff.forEach(function(p){
+            if(typeof p.role !== "string") p.role = "";
+            if(typeof p.phone !== "string") p.phone = "";
+          });
+          if(!s.staffAtt || typeof s.staffAtt !== "object") s.staffAtt = {};
           s.amt = normAmt(s.amt);
           if(!s.exp || typeof s.exp !== "object"){
             /* بيانات قديمة من غير مصروفات: النموذج التجريبي بيملاها بأمثلة، ونسخة الحضانة بتفضل فاضية */
@@ -926,14 +1024,147 @@ footer b{color:#475569}
     afterAmtChange();
   }
 
+  /* ---------- العاملين ---------- */
+  function staffList(){ if(!state.staff) state.staff = []; return state.staff; }
+  function staffToday(){
+    if(!state.staffAtt) state.staffAtt = {};
+    if(!state.staffAtt[TK]) state.staffAtt[TK] = {};
+    return state.staffAtt[TK];
+  }
+  function staffById(id){
+    var arr = staffList();
+    for(var i=0;i<arr.length;i++) if(arr[i].id === id) return arr[i];
+    return null;
+  }
+  function staffMonthStats(id){
+    var s = {present:0, absent:0, leave:0};
+    Object.keys(state.staffAtt || {}).forEach(function(dk){
+      if(dk.slice(0,7) !== MK || dk > TK) return;
+      var v = (state.staffAtt[dk] || {})[id];
+      if(v === "present") s.present++;
+      else if(v === "absent") s.absent++;
+      else if(v === "leave") s.leave++;
+    });
+    return s;
+  }
+  function staffMonthLine(id){
+    var s = staffMonthStats(id);
+    if(!s.present && !s.absent && !s.leave) return '<div class="att-sum">مفيش تسجيل الشهر ده</div>';
+    return '<div class="att-sum">'
+      + '<span><span class="p"><b>حضر ' + daysText(s.present) + '</b></span>'
+      + '<span class="dot">·</span>'
+      + '<span class="a"><b>غاب ' + daysText(s.absent) + '</b></span>'
+      + (s.leave ? '<span class="dot">·</span><span><b>أجازة ' + daysText(s.leave) + '</b></span>' : '')
+      + '</span></div>';
+  }
+  function renderStaff(){
+    var list = document.getElementById("staffList");
+    if(!list) return;
+    var rec = staffToday(), html = "", nP = 0, nA = 0, nL = 0;
+    staffList().forEach(function(p){
+      var st = rec[p.id] || "";
+      if(st === "present") nP++;
+      else if(st === "absent") nA++;
+      else if(st === "leave") nL++;
+      var pill = st === "present" ? '<span class="pill in">حاضر</span>'
+               : st === "absent" ? '<span class="pill abs">غايب</span>'
+               : st === "leave" ? '<span class="pill adj">أجازة</span>'
+               : '<span class="pill out">لسه متسجلش</span>';
+      var sub = (p.role ? esc(p.role) : "عامل") + (p.phone ? " · " + esc(p.phone) : "");
+      var btns = "";
+      if(st !== "present") btns += '<button class="btn sm" data-pact="present" data-id="'+p.id+'">حاضر</button>';
+      if(st !== "absent") btns += '<button class="btn sm ghost" data-pact="absent" data-id="'+p.id+'">غايب</button>';
+      if(st !== "leave") btns += '<button class="btn sm ghost" data-pact="leave" data-id="'+p.id+'">أجازة</button>';
+      if(st) btns += '<button class="btn sm muted" data-pact="clear" data-id="'+p.id+'">تراجع</button>';
+      html += '<div class="row stack"><div class="rtop">'
+        + '<div class="avatar">'+esc(initials(p.name))+'</div>'
+        + '<div class="rmain"><div class="rname">'+esc(p.name)+' '+pill+'</div>'
+        + '<div class="rsub">'+sub+'</div></div>'
+        + '<div class="kid-actions">'
+        + '<button class="icon-btn" data-pact="edit" data-id="'+p.id+'">تعديل</button>'
+        + '<button class="icon-btn del" data-pact="del" data-id="'+p.id+'">حذف</button>'
+        + '</div></div>'
+        + '<div class="staff-btns">'+btns+'</div>'
+        + staffMonthLine(p.id) + '</div>';
+    });
+    if(!staffList().length){
+      html = '<div class="empty">مفيش عاملين مسجلين لسه.<br>اضغط <b>إضافة عامل</b> واكتب الاسم والوظيفة، وبعدها تسجّل حضوره وغيابه كل يوم.'
+        + '<div><button class="btn" data-pact="add">+ إضافة عامل</button></div></div>';
+    }
+    list.innerHTML = html;
+    document.getElementById("pPresent").textContent = nP;
+    document.getElementById("pAbsent").textContent = nA;
+    document.getElementById("pLeave").textContent = nL;
+    document.getElementById("staffCount").textContent = staffList().length ? "(" + staffList().length + ")" : "";
+  }
+
+  var psheet = document.getElementById("psheet");
+  var pEditId = null;
+  function openStaffSheet(id){
+    pEditId = id || null;
+    var p = pEditId ? staffById(pEditId) : null;
+    document.getElementById("psheetTitle").textContent = p ? "تعديل بيانات العامل" : "إضافة عامل";
+    document.getElementById("pName").value = p ? p.name : "";
+    document.getElementById("pRole").value = p ? (p.role || "") : "";
+    document.getElementById("pPhone").value = p ? (p.phone || "") : "";
+    document.getElementById("pErr").textContent = "";
+    psheet.classList.add("on");
+    psheet.setAttribute("aria-hidden","false");
+    setTimeout(function(){ document.getElementById("pName").focus(); }, 80);
+  }
+  function closeStaffSheet(){
+    psheet.classList.remove("on");
+    psheet.setAttribute("aria-hidden","true");
+    pEditId = null;
+  }
+  function saveStaffSheet(){
+    var name = document.getElementById("pName").value.trim();
+    var role = document.getElementById("pRole").value.trim();
+    var phone = document.getElementById("pPhone").value.trim();
+    var err = document.getElementById("pErr");
+    if(name.length < 2){ err.textContent = "اكتب اسم العامل (حرفين على الأقل)."; return; }
+    if(pEditId){
+      var p = staffById(pEditId);
+      if(p){ p.name = name; p.role = role; p.phone = phone; }
+      toast("تم تعديل بيانات " + name);
+    } else {
+      var id = "s" + Date.now().toString(36) + Math.floor(Math.random()*1000);
+      staffList().push({id:id, name:name, role:role, phone:phone});
+      toast("تمت إضافة " + name);
+    }
+    save();
+    closeStaffSheet();
+    renderStaff();
+  }
+  function deleteStaff(id){
+    var p = staffById(id);
+    if(!p) return;
+    if(!window.confirm("هتحذف " + p.name + " من قايمة العاملين ومن سجل الحضور. نكمل؟")) return;
+    state.staff = staffList().filter(function(x){ return x.id !== id; });
+    Object.keys(state.staffAtt || {}).forEach(function(dk){ delete state.staffAtt[dk][id]; });
+    save();
+    renderStaff();
+    toast("تم حذف " + p.name);
+  }
+  function setStaffStatus(id, st){
+    var rec = staffToday();
+    if(st === "clear") delete rec[id];
+    else rec[id] = st;
+    save();
+    renderStaff();
+  }
+
   /* ---------- الأطفال ---------- */
   function renderKids(){
     var list = document.getElementById("kidsList"), html = "";
     state.children.forEach(function(ch){
       var sub = (ch.phone ? esc(ch.phone) + " · " : "") + egp(ch.fee) + " في الشهر";
+      var gTag = ch.g === "m" ? '<span class="pill m">ولد</span>'
+               : ch.g === "f" ? '<span class="pill f">بنت</span>'
+               : '<button class="pill needg" data-act="edit" data-id="'+ch.id+'">حدد ولد/بنت</button>';
       html += '<div class="row stack"><div class="rtop">'
         + '<div class="avatar">'+esc(initials(ch.name))+'</div>'
-        + '<div class="rmain"><div class="rname">'+esc(ch.name)+'</div>'
+        + '<div class="rmain"><div class="rname">'+esc(ch.name)+' '+gTag+'</div>'
         + '<div class="rsub">'+sub+'</div></div>'
         + '<div class="kid-actions">'
         + '<button class="icon-btn" data-act="edit" data-id="'+ch.id+'">تعديل</button>'
@@ -941,7 +1172,7 @@ footer b{color:#475569}
         + '</div></div>' + monthLine(ch.id) + '</div>';
     });
     if(!state.children.length){
-      html = '<div class="empty">مفيش أطفال مسجلين.<br>ابدأ بأول طفل: الاسم، رقم ولي الأمر (اختياري)، والمبلغ الشهري.'
+      html = '<div class="empty">مفيش أطفال مسجلين.<br>ابدأ بأول طفل: الاسم، ولد ولا بنت، رقم ولي الأمر (اختياري)، والمبلغ الشهري.'
         + '<div><button class="btn" data-act="add">+ إضافة طفل</button></div></div>';
     }
     list.innerHTML = html;
@@ -953,6 +1184,15 @@ footer b{color:#475569}
   /* ---------- شيت إضافة / تعديل طفل ---------- */
   var sheet = document.getElementById("sheet");
   var editId = null;
+  var sheetGender = null;
+  function setGender(g){
+    sheetGender = (g === "m" || g === "f") ? g : null;
+    var box = document.getElementById("fGender");
+    if(!box) return;
+    box.querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-g") === sheetGender);
+    });
+  }
 
   function openSheet(id){
     editId = id || null;
@@ -961,6 +1201,7 @@ footer b{color:#475569}
     document.getElementById("fName").value = ch ? ch.name : "";
     document.getElementById("fPhone").value = ch ? (ch.phone || "") : "";
     document.getElementById("fFee").value = ch ? ch.fee : "";
+    setGender(ch ? ch.g : "");
     document.getElementById("fErr").textContent = "";
     sheet.classList.add("on");
     sheet.setAttribute("aria-hidden","false");
@@ -977,16 +1218,17 @@ footer b{color:#475569}
     var feeRaw = document.getElementById("fFee").value.trim();
     var err = document.getElementById("fErr");
     if(name.length < 2){ err.textContent = "اكتب اسم الطفل (حرفين على الأقل)."; return; }
+    if(sheetGender !== "m" && sheetGender !== "f"){ err.textContent = "اختار ولد ولا بنت."; return; }
     var fee = Number(String(feeRaw).replace(/[^\d.]/g,""));
     if(!feeRaw || !isFinite(fee) || fee <= 0){ err.textContent = "اكتب المبلغ الشهري بالجنيه (رقم أكبر من صفر)."; return; }
     fee = Math.round(fee);
     if(editId){
       var ch = childById(editId);
-      if(ch){ ch.name = name; ch.phone = phone; ch.fee = fee; ch.example = false; }
+      if(ch){ ch.name = name; ch.phone = phone; ch.fee = fee; ch.g = sheetGender; ch.example = false; }
       toast("تم تعديل بيانات " + name);
     } else {
       var id = "c" + Date.now().toString(36) + Math.floor(Math.random()*1000);
-      state.children.push({id:id, name:name, phone:phone, fee:fee, example:false, since:dayKey(new Date())});
+      state.children.push({id:id, name:name, phone:phone, fee:fee, g:sheetGender, example:false, since:dayKey(new Date())});
       toast("تمت إضافة " + name);
     }
     save();
@@ -1029,7 +1271,7 @@ footer b{color:#475569}
     renderAll();
     toast("اتمسحت الأمثلة، ابدأ تضيف أطفالك");
   }
-  function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); }
+  function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); renderStaff(); }
 
   /* ---------- الرسائل ---------- */
   var tpl = "absent";
@@ -1047,22 +1289,40 @@ footer b{color:#475569}
     var sel = document.getElementById("msgChild");
     var ch = childById(sel.value) || state.children[0];
     if(!ch) return "مفيش أطفال لسه. أضف طفل من تاب الأطفال، والرسالة هتتكتب باسمه أوتوماتيك.";
-    var n = ch.name, m = MONTHS[today.getMonth()];
-    var he = ch.g === "m";
+    var n = ch.name, m = MONTHS[today.getMonth()], NN = (window.NURSERY_NAME || "حضانة نجوم");
+    var g = (ch.g === "m" || ch.g === "f") ? ch.g : "";
     if(tpl==="absent"){
-      return "مساء الخير،\nالنهاردة " + n + " " + (he?"ما جاش":"ما جاتش") + " الحضانة، وحبينا نطمن حضرتك إننا سألنا عليه.\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، حضانة نجوم.";
+      if(g === "m"){
+        return "مساء الخير،\nالنهاردة " + n + " ما جاش الحضانة، وحبينا نطمن حضرتك إننا سألنا عليه.\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + NN + ".";
+      }
+      if(g === "f"){
+        return "مساء الخير،\nالنهاردة " + n + " ما جاتش الحضانة، وحبينا نطمن حضرتك إننا سألنا عليها.\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + NN + ".";
+      }
+      return "مساء الخير،\nالنهاردة ملقيناش " + n + " في الحضانة، وحبينا نطمن حضرتك إننا سألنا على " + n + ".\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + NN + ".";
     }
     if(tpl==="late"){
       var out = outstanding(ch);
       if(!out){
-        return "مساء الخير،\nفاتورة شهر " + m + " لـ " + n + " متسجلة عندنا مدفوعة، شكرًا لتعاونك.\nلو فيه أي استفسار عن الحساب احنا موجودين.\nحضانة نجوم.";
+        return "مساء الخير،\nفاتورة شهر " + m + " لـ " + n + " متسجلة عندنا مدفوعة، شكرًا لتعاونك.\nلو فيه أي استفسار عن الحساب احنا موجودين.\n" + NN + ".";
       }
-      return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + egp(out) + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، حضانة نجوم.";
+      return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + egp(out) + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
     }
     if(tpl==="bring"){
-      return "مساء الخير،\nتذكير صغير لـ " + n + " بكرة:\n• لبس تغيير\n• مناديل ورقية\n• الأكل أو الساندوتش بتاعه\n• الشنطة فيها اسمه\nلو فيه حاجة ناقصة عندنا احنا مجهزينها.\nشكرًا، حضانة نجوم.";
+      var l1 = g === "m" ? "• الأكل أو الساندوتش بتاعه"
+             : g === "f" ? "• الأكل أو الساندوتش بتاعها"
+             : "• الأكل أو الساندوتش";
+      var l2 = g === "m" ? "• الشنطة فيها اسمه"
+             : g === "f" ? "• الشنطة فيها اسمها"
+             : "• الشنطة مكتوب عليها اسم " + n;
+      return "مساء الخير،\nتذكير صغير لـ " + n + " بكرة:\n• لبس تغيير\n• مناديل ورقية\n" + l1 + "\n" + l2 + "\nلو فيه حاجة ناقصة عندنا احنا مجهزينها.\nشكرًا، " + NN + ".";
     }
-    return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " " + (he?"بقى":"بقت") + " مبسوط ومشارك في الأنشطة.\nسعداء إنه معانا، حضانة نجوم.";
+    if(g === "m"){
+      return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " بقى مبسوط ومشارك في الأنشطة.\nسعداء إنه معانا، " + NN + ".";
+    }
+    if(g === "f"){
+      return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " بقت مبسوطة ومشاركة في الأنشطة.\nسعداء إنها معانا، " + NN + ".";
+    }
+    return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " من الأطفال اللي بيشاركوا معانا في الأنشطة.\nسعداء إن " + n + " معانا، " + NN + ".";
   }
 
   function renderMsg(){
@@ -1103,7 +1363,7 @@ footer b{color:#475569}
   }
 
   /* ---------- tabs ---------- */
-  var TABS = {att:"tab-att", kids:"tab-kids", fee:"tab-fee", exp:"tab-exp", msg:"tab-msg"};
+  var TABS = {att:"tab-att", kids:"tab-kids", staff:"tab-staff", fee:"tab-fee", exp:"tab-exp", msg:"tab-msg"};
   function showTab(name){
     Object.keys(TABS).forEach(function(k){
       document.getElementById(TABS[k]).hidden = (k !== name);
@@ -1113,6 +1373,7 @@ footer b{color:#475569}
     });
     if(name==="msg") renderMsg();
     if(name==="kids") renderKids();
+    if(name==="staff") renderStaff();
     if(name==="exp") renderExp();
     window.scrollTo(0,0);
   }
@@ -1158,6 +1419,28 @@ footer b{color:#475569}
   document.getElementById("sheetCancel").addEventListener("click", closeSheet);
   document.getElementById("sheetBack").addEventListener("click", closeSheet);
   document.getElementById("sheetSave").addEventListener("click", saveSheet);
+  document.getElementById("addStaffBtn").addEventListener("click", function(){ openStaffSheet(null); });
+  document.getElementById("psheetCancel").addEventListener("click", closeStaffSheet);
+  document.getElementById("psheetBack").addEventListener("click", closeStaffSheet);
+  document.getElementById("psheetSave").addEventListener("click", saveStaffSheet);
+  document.getElementById("pName").addEventListener("keydown", function(e){
+    if(e.key === "Enter") document.getElementById("pRole").focus();
+  });
+  document.getElementById("fGender").addEventListener("click", function(ev){
+    var b = ev.target.closest("button[data-g]");
+    if(!b) return;
+    setGender(b.getAttribute("data-g"));
+    document.getElementById("fErr").textContent = "";
+  });
+  document.addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-pact]");
+    if(!b) return;
+    var act = b.getAttribute("data-pact"), id = b.getAttribute("data-id");
+    if(act === "add"){ openStaffSheet(null); return; }
+    if(act === "edit"){ openStaffSheet(id); return; }
+    if(act === "del"){ deleteStaff(id); return; }
+    if(act === "present" || act === "absent" || act === "leave" || act === "clear"){ setStaffStatus(id, act); }
+  });
   document.getElementById("fName").addEventListener("keydown", function(e){
     if(e.key === "Enter") document.getElementById("fFee").focus();
   });
@@ -1256,6 +1539,22 @@ footer b{color:#475569}
       ch.phone = typeof ch.phone === "string" ? ch.phone : "";
       ch.since = typeof ch.since === "string" ? ch.since : "";
       ch.fee = Number(ch.fee) || 0;
+    });
+    if(Object.prototype.toString.call(s.staff) !== "[object Array]") s.staff = [];
+    s.staff = s.staff.filter(function(p){ return p && typeof p === "object" && p.id; });
+    s.staff.forEach(function(p){
+      p.id = String(p.id);
+      p.name = String(p.name == null ? "" : p.name).trim() || "بدون اسم";
+      p.role = typeof p.role === "string" ? p.role : "";
+      p.phone = typeof p.phone === "string" ? p.phone : "";
+    });
+    if(!s.staffAtt || typeof s.staffAtt !== "object") s.staffAtt = {};
+    Object.keys(s.staffAtt).forEach(function(k){
+      if(!s.staffAtt[k] || typeof s.staffAtt[k] !== "object"){ delete s.staffAtt[k]; return; }
+      Object.keys(s.staffAtt[k]).forEach(function(pid){
+        var v = s.staffAtt[k][pid];
+        if(v !== "present" && v !== "absent" && v !== "leave") delete s.staffAtt[k][pid];
+      });
     });
     s.amt = normAmt(s.amt);
     Object.keys(s.exp).forEach(function(k){
