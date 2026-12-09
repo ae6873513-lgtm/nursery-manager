@@ -12,8 +12,8 @@
      الملف ده صفحة واحدة شغالة لوحدها: كل حاجة جواه، ومفيش أي سيرفر
      ولا إنترنت ولا مكتبات خارجية. البيانات بتتحفظ على الموبايل نفسه.
 
-     عشان تحوّله لمركز حقيقية:
-     1) من تاب «الإعدادات» جوه البرنامج: اكتب اسم المركز، اسم المدرب،
+     عشان تحوّله لمركز حقيقي:
+     1) من تاب «الإعدادات» جوه البرنامج: اكتب اسم المركز، اسم المسؤول،
         ورقم واتساب المركز. الاسم بيتغير في الهيدر وفي رسايل الواتساب
         وفي ملف الإكسل أوتوماتيك.
      2) من تاب «الطلاب»: امسح بيانات العرض (زرار «امسح بيانات العرض»)
@@ -299,7 +299,7 @@ footer b{color:#475569}
       <button class="btn" id="addExpBtn">+ تسجيل مصروف</button>
     </div>
     <div class="list" id="expList"></div>
-    <p class="hint">سجل مرتب المدرب وإيجار الصالة والكهربا والأدوات وأي مصروف تاني. الصافي = المحصّل من الاشتراكات ناقص المصروفات، وبيتحسب لوحده من الشهر ده.</p>
+    <p class="hint">سجّل مكافآت المدرسين وإيجار القاعة والكهربا والملازم وأي مصروف تاني. الصافي = المحصّل من الاشتراكات ناقص المصروفات، وبيتحسب لوحده من الشهر ده.</p>
   </section>
 
   <!-- رسايل واتساب -->
@@ -350,7 +350,7 @@ footer b{color:#475569}
       <label class="field" for="setCoach">اسم المسؤول</label>
       <div class="fl"><input id="setCoach" type="text" placeholder="مثال: أ. سامر"></div>
       <label class="field" for="setPhone">رقم واتساب المركز</label>
-      <div class="fl"><input id="setPhone" type="tel" inputmode="tel" placeholder="01xxxxxxxxx"></div>
+      <div class="fl"><input id="setPhone" type="tel" inputmode="tel" placeholder="07xxxxxxxx"></div>
       <label class="field" for="setSchedule">مواعيد الحصص</label>
       <div class="fl"><input id="setSchedule" type="text" placeholder="مثال: الأحد والثلاثاء والخميس ٥:٣٠ م"></div>
       <button class="btn wide" id="setSaveBtn">حفظ الإعدادات</button>
@@ -489,7 +489,7 @@ footer b{color:#475569}
     </div>
     <div class="fl">
       <label class="field" for="eNote">البيان</label>
-      <input id="eNote" type="text" placeholder="مثال: إيجار الصالة" autocomplete="off">
+      <input id="eNote" type="text" placeholder="مثال: إيجار القاعة" autocomplete="off">
     </div>
     <div class="fl">
       <label class="field" for="eAmount">المبلغ (دينار)</label>
@@ -1090,7 +1090,7 @@ function renderExp(){
     : "الصافي = المحصّل " + money(mm.paid) + " ناقص المصروفات " + money(expTotal) + ".";
 
   if(!exps.length){
-    list.innerHTML = '<div class="empty"><b>مفيش مصروفات مسجلة الشهر ده</b><br>سجّل مرتب المدرب والإيجار والأدوات عشان تعرف الصافي.'
+    list.innerHTML = '<div class="empty"><b>مفيش مصروفات مسجلة الشهر ده</b><br>سجّل مكافآت المدرسين وإيجار القاعة والملازم عشان تعرف الصافي.'
       + '<div><button class="btn" data-act="addexp">+ تسجيل مصروف</button></div></div>';
     return;
   }
@@ -1135,7 +1135,7 @@ function buildMessage(){
   var s = settings();
 
   if(tpl === "absent"){
-    return "مساء الخير،\nالنهاردة " + n + " ما جاش الحصة (" + g + ")، وحبينا نطمن حضرتك عليه.\n"
+    return "مساء الخير،\nالنهاردة " + n + " ما جاش الحصة (" + g + ")، وحبينا نطمن حضرتك.\n"
       + "ولو الحصة فاتته، الملزمة والشرح المسجل متوفرين، ونقدر نحددله تعويض قبل الحصة الجاية.\n" + sign();
   }
   if(tpl === "late"){
