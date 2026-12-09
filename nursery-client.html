@@ -426,6 +426,28 @@ footer b{color:#475569}
     <p class="hint" id="staffHint">سجّل حضور وغياب العاملين كل يوم. الغياب والأجازة بيتحسبوا في ملخص الشهر لكل عامل.</p>
     <div class="list" id="staffList"></div>
   </section>
+
+  <!-- تصدير الشهر -->
+  <section id="tab-rep" hidden>
+    <div class="monthbar">
+      <span>تقرير شهر <b id="repMonthLabel">—</b></span>
+      <span class="pill adj" id="repDlPill">—</span>
+    </div>
+    <div class="stats two">
+      <div class="stat"><span class="n" id="repKids">0</span><span class="l">أطفال مسجلين</span></div>
+      <div class="stat"><span class="n" id="repStaff">0</span><span class="l">عاملين</span></div>
+    </div>
+    <div class="stats two">
+      <div class="stat ok"><span class="n" id="repPaid">0</span><span class="l">متحصّل (جنيه)</span></div>
+      <div class="stat warn"><span class="n" id="repExp">0</span><span class="l">مصروفات (جنيه)</span></div>
+    </div>
+    <label class="field" for="repMonthSel">اختار الشهر</label>
+    <select id="repMonthSel"></select>
+    <button class="btn wide" id="repDlBtn" style="margin-top:12px">نزّل ملف إكسل للشهر</button>
+    <p class="hint" id="repLast">—</p>
+    <p class="hint">الملف فيه حضور الأطفال والعاملين والفواتير والمصروفات بتاعة الشهر كله، وبيتفتح على الكمبيوتر أو الموبايل عادي.</p>
+    <p class="hint">البرنامج بيمشي بالشهر: أول يوم في الشهر الجديد الحضور والفواتير والمصروفات بيبدأوا فاضيين لوحدهم، وبيانات الشهر اللي فات بتفضل محفوظة جوه البرنامج. نزّل ملف كل شهر آخر الشهر واحفظه عندك، ولو نزّلته في نص الشهر نزّله تاني آخر الشهر عشان يبقى كامل.</p>
+  </section>
 </main>
 
 <footer>
@@ -465,6 +487,10 @@ footer b{color:#475569}
   <button data-tab="msg" aria-label="رسائل">
     <svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>
     رسائل
+  </button>
+  <button data-tab="rep" aria-label="تصدير">
+    <svg viewBox="0 0 24 24"><path d="M12 3.5v11"/><path d="M8 10.5l4 4 4-4"/><path d="M5.5 19.5h13"/></svg>
+    تصدير
   </button>
 </nav>
 
@@ -1430,7 +1456,7 @@ footer b{color:#475569}
     renderAll();
     toast("اتمسحت الأمثلة، ابدأ تضيف أطفالك");
   }
-  function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); renderStaff(); }
+  function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); renderStaff(); renderRep(); }
 
   /* ---------- الرسائل ---------- */
   var tpl = "absent";
@@ -1521,8 +1547,505 @@ footer b{color:#475569}
     toastTimer = setTimeout(function(){ toastEl.classList.remove("on"); }, 1800);
   }
 
+  /* ---------- تصدير الشهر لإكسل ----------
+     ملف إكسل حقيقي (.xlsx) بيتعمل جوه المتصفح من غير أي مكتبة ولا إنترنت.
+     كل شهر بيتصدّر لوحده: ملخص، حضور الأطفال، حضور العاملين، الفواتير، المصروفات.
+     البيانات اللي جوه البرنامج مش بتتمسح ولا بتتغير؛ الملف ده نسخة تتحفظ عند الحضانة. */
+
+  function repNurseryName(){
+    var el = document.querySelector(".brand-txt b") || document.getElementById("nurseryName");
+    var n = el && el.textContent ? String(el.textContent).replace(/\s+/g, " ").trim() : "";
+    if(!n && window.NURSERY_NAME) n = String(window.NURSERY_NAME);
+    return n || "الحضانة";
+  }
+  function repMonthName(mk){
+    var p = String(mk || "").split("-");
+    var y = Number(p[0]), m = Number(p[1]);
+    if(!y || !m || !MONTHS[m-1]) return String(mk || "");
+    return MONTHS[m-1] + " " + y;
+  }
+  function repDaysInMonth(mk){
+    var p = String(mk || "").split("-");
+    var y = Number(p[0]), m = Number(p[1]);
+    if(!y || !m) return 31;
+    return new Date(y, m, 0).getDate();
+  }
+  function repExports(){
+    if(!state.exports || typeof state.exports !== "object") state.exports = {};
+    return state.exports;
+  }
+  function repLastDay(mk){ return mk + "-" + two(repDaysInMonth(mk)); }
+  /* الأطفال اللي كانوا مسجلين في الشهر ده (اللي اتسجلوا بعد آخر الشهر مش بيتحسبوا) */
+  function repKidsForMonth(mk){
+    var last = repLastDay(mk);
+    return (state.children || []).filter(function(ch){
+      var since = ch.since ? String(ch.since) : "";
+      return !since || since <= last;
+    });
+  }
+  function repOpenDays(mk){
+    var n = 0;
+    Object.keys(state.att || {}).forEach(function(dk){
+      if(dk.slice(0,7) === mk && dk <= TK && isOpenDay(dk)) n++;
+    });
+    return n;
+  }
+  /* الشهور اللي فيها أي بيانات + الشهر الحالي، الأحدث الأول */
+  function repMonths(){
+    var set = {};
+    set[MK] = true;
+    Object.keys(state.att || {}).forEach(function(dk){ if(dk.length > 7) set[dk.slice(0,7)] = true; });
+    Object.keys(state.staffAtt || {}).forEach(function(dk){ if(dk.length > 7) set[dk.slice(0,7)] = true; });
+    Object.keys(state.pay || {}).forEach(function(k){ if(k.length === 7) set[k] = true; });
+    Object.keys(state.exp || {}).forEach(function(k){ if(k.length === 7 && (state.exp[k] || []).length) set[k] = true; });
+    Object.keys(state.amt || {}).forEach(function(k){ if(k.length === 7) set[k] = true; });
+    Object.keys(repExports()).forEach(function(k){ if(k.length === 7) set[k] = true; });
+    return Object.keys(set).filter(function(k){ return /^\d{4}-\d{2}$/.test(k); }).sort().reverse();
+  }
+  function repChildMarks(mk, ch){
+    var out = {}, s = {open:0, present:0, absent:0};
+    var since = ch.since ? String(ch.since) : "";
+    var n = repDaysInMonth(mk);
+    for(var d = 1; d <= n; d++){
+      var dk = mk + "-" + two(d);
+      if(dk > TK) break;                      /* الأيام اللي لسه جاية */
+      if(since && dk < since) continue;        /* الطفل ماكانش اتسجل لسه */
+      if(!isOpenDay(dk)) continue;             /* اليوم ده الحضانة كانت مقفولة */
+      s.open++;
+      var rec = (state.att[dk] || {})[ch.id];
+      if(rec && rec.in){ s.present++; out[d] = "ح"; }
+      else if(dk !== TK){ s.absent++; out[d] = "غ"; }
+      else { out[d] = ""; }                    /* النهاردة لسه ما خلصش */
+    }
+    return {marks: out, open: s.open, present: s.present, absent: s.absent};
+  }
+  function repStaffMarks(mk, id){
+    var out = {}, s = {present:0, absent:0, leave:0};
+    var n = repDaysInMonth(mk);
+    for(var d = 1; d <= n; d++){
+      var dk = mk + "-" + two(d);
+      if(dk > TK) break;
+      var v = (state.staffAtt[dk] || {})[id];
+      if(v === "present"){ out[d] = "ح"; s.present++; }
+      else if(v === "absent"){ out[d] = "غ"; s.absent++; }
+      else if(v === "leave"){ out[d] = "ج"; s.leave++; }
+    }
+    return {marks: out, present: s.present, absent: s.absent, leave: s.leave};
+  }
+  function repFeeOf(mk, ch){
+    var m = (state.amt && state.amt[mk]) ? state.amt[mk] : null;
+    var v = m ? m[ch.id] : null;
+    return (typeof v === "number" && isFinite(v) && v >= 0) ? v : (Number(ch.fee) || 0);
+  }
+  function repPaidOf(mk, id){
+    var m = (state.pay && state.pay[mk]) ? state.pay[mk] : null;
+    return !!(m && m[id]);
+  }
+  function repExpenses(mk){
+    var arr = (state.exp && state.exp[mk]) ? state.exp[mk] : [];
+    return arr.slice().sort(function(a, b){
+      if(a.date === b.date) return 0;
+      return a.date < b.date ? -1 : 1;
+    });
+  }
+  function repGender(ch){ return ch.g === "m" ? "ولد" : (ch.g === "f" ? "بنت" : "—"); }
+  function repCount(n, one, two_, few, many){
+    n = Number(n) || 0;
+    var w = (n === 1) ? one : (n === 2) ? two_ : (n <= 10) ? few : many;
+    return n + " " + w;
+  }
+  function repWeekdayShort(n){
+    return ["أحد","اثن","ثلا","أرب","خمي","جمع","سبت"][n] || "";
+  }
+
+  /* ---------- كاتب ملف xlsx من غير مكتبات ---------- */
+  var REP_CRC = (function(){
+    var t = [], c, n, k;
+    for(n = 0; n < 256; n++){
+      c = n;
+      for(k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+      t[n] = c >>> 0;
+    }
+    return t;
+  })();
+  function repCrc32(bytes){
+    var c = 0xFFFFFFFF, i;
+    for(i = 0; i < bytes.length; i++) c = REP_CRC[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+    return (c ^ 0xFFFFFFFF) >>> 0;
+  }
+  function repUtf8(str){
+    if(window.TextEncoder) return new TextEncoder().encode(str);
+    var out = [], i, c;
+    for(i = 0; i < str.length; i++){
+      c = str.charCodeAt(i);
+      if(c < 128) out.push(c);
+      else if(c < 2048){ out.push(192 | (c >> 6), 128 | (c & 63)); }
+      else { out.push(224 | (c >> 12), 128 | ((c >> 6) & 63), 128 | (c & 63)); }
+    }
+    return new Uint8Array(out);
+  }
+  /* ZIP من غير ضغط (store) — ده اللي بيخلي الـ xlsx ملف واحد */
+  function repZip(files){
+    var parts = [], central = [], offset = 0, i;
+    function u16(v){ return [v & 255, (v >>> 8) & 255]; }
+    function u32(v){ return [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255]; }
+    for(i = 0; i < files.length; i++){
+      var name = repUtf8(files[i].name);
+      var data = files[i].data;
+      var crc = repCrc32(data);
+      var local = [].concat(u32(0x04034b50), u16(20), u16(0x0800), u16(0),
+                            u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length),
+                            u16(name.length), u16(0));
+      parts.push(new Uint8Array(local), name, data);
+      central.push([].concat(u32(0x02014b50), u16(20), u16(20), u16(0x0800), u16(0),
+                             u16(0), u16(0x21), u32(crc), u32(data.length), u32(data.length),
+                             u16(name.length), u16(0), u16(0), u16(0), u16(0), u32(0),
+                             u32(offset), Array.prototype.slice.call(name)));
+      offset += local.length + name.length + data.length;
+    }
+    var cd = [];
+    for(i = 0; i < central.length; i++) cd = cd.concat(central[i]);
+    var cdBytes = new Uint8Array(cd);
+    var end = new Uint8Array([].concat(u32(0x06054b50), u16(0), u16(0),
+                                      u16(files.length), u16(files.length),
+                                      u32(cdBytes.length), u32(offset), u16(0)));
+    var total = offset + cdBytes.length + end.length;
+    var out = new Uint8Array(total), pos = 0, j;
+    for(i = 0; i < parts.length; i++){
+      var p = parts[i];
+      for(j = 0; j < p.length; j++) out[pos++] = p[j];
+    }
+    for(j = 0; j < cdBytes.length; j++) out[pos++] = cdBytes[j];
+    for(j = 0; j < end.length; j++) out[pos++] = end[j];
+    return out;
+  }
+
+  function repXesc(s){
+    return String(s === null || s === undefined ? "" : s)
+      .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+  }
+  function repColName(n){
+    var s = "";
+    while(n > 0){ var m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); }
+    return s;
+  }
+  /* الخلية: نص أو رقم، أو {v:..., s:ستايل} */
+  function repCellXml(ref, cell){
+    var v = cell, s = 0;
+    if(cell && typeof cell === "object"){ v = cell.v; s = cell.s || 0; }
+    var attr = s ? ' s="' + s + '"' : "";
+    if(v === null || v === undefined || v === "") return s ? '<c r="' + ref + '"' + attr + '/>' : "";
+    if(typeof v === "number" && isFinite(v)) return '<c r="' + ref + '"' + attr + '><v>' + v + '</v></c>';
+    return '<c r="' + ref + '"' + attr + ' t="inlineStr"><is><t xml:space="preserve">'
+      + repXesc(v) + '</t></is></c>';
+  }
+  function repSheetXml(sheet, first){
+    var rows = sheet.rows || [], out = [], maxCols = 1, i, j;
+    for(i = 0; i < rows.length; i++) if(rows[i].length > maxCols) maxCols = rows[i].length;
+    for(i = 0; i < rows.length; i++){
+      var cells = [];
+      for(j = 0; j < rows[i].length; j++){
+        var x = repCellXml(repColName(j + 1) + (i + 1), rows[i][j]);
+        if(x) cells.push(x);
+      }
+      out.push('<row r="' + (i + 1) + '">' + cells.join("") + '</row>');
+    }
+    var cols = "";
+    if(sheet.cols && sheet.cols.length){
+      var cw = [];
+      for(j = 0; j < sheet.cols.length; j++){
+        cw.push('<col min="' + (j + 1) + '" max="' + (j + 1) + '" width="' + sheet.cols[j] + '" customWidth="1"/>');
+      }
+      cols = '<cols>' + cw.join("") + '</cols>';
+    }
+    var pane = sheet.freeze
+      ? '<pane ySplit="' + sheet.freeze + '" topLeftCell="A' + (sheet.freeze + 1) + '" activePane="bottomLeft" state="frozen"/>'
+      : "";
+    return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + '<dimension ref="A1:' + repColName(maxCols) + Math.max(1, rows.length) + '"/>'
+      + '<sheetViews><sheetView' + (first ? ' tabSelected="1"' : '') + ' rightToLeft="1" workbookViewId="0">' + pane + '</sheetView></sheetViews>'
+      + '<sheetFormatPr defaultRowHeight="16"/>'
+      + cols
+      + '<sheetData>' + out.join("") + '</sheetData>'
+      + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
+      + '</worksheet>';
+  }
+  var REP_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+    + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+    + '<numFmts count="1"><numFmt numFmtId="164" formatCode="#,##0"/></numFmts>'
+    + '<fonts count="4">'
+    + '<font><sz val="11"/><color rgb="FF14211F"/><name val="Calibri"/></font>'
+    + '<font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font>'
+    + '<font><b/><sz val="11"/><color rgb="FF14211F"/><name val="Calibri"/></font>'
+    + '<font><sz val="11"/><color rgb="FF6B7B78"/><name val="Calibri"/></font>'
+    + '</fonts>'
+    + '<fills count="3">'
+    + '<fill><patternFill patternType="none"/></fill>'
+    + '<fill><patternFill patternType="gray125"/></fill>'
+    + '<fill><patternFill patternType="solid"><fgColor rgb="FF0F766E"/><bgColor indexed="64"/></patternFill></fill>'
+    + '</fills>'
+    + '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>'
+    + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+    + '<cellXfs count="6">'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'
+    + '<xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    + '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>'
+    + '<xf numFmtId="164" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>'
+    + '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'
+    + '<xf numFmtId="164" fontId="2" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>'
+    + '</cellXfs>'
+    + '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>'
+    + '</styleSheet>';
+  /* ستايلات: 0 عادي · 1 هيدر · 2 عريض · 3 فلوس · 4 في النص · 5 فلوس عريض */
+
+  /* ---------- ورقات التقرير ---------- */
+  function repSheets(mk){
+    var H = function(t){ return {v: t, s: 1}; };
+    var B = function(t){ return {v: t, s: 2}; };
+    var C = function(t){ return {v: t, s: 4}; };
+    var M = function(n){ return {v: Number(n) || 0, s: 3}; };
+    var MB = function(n){ return {v: Number(n) || 0, s: 5}; };
+
+    var nd = repDaysInMonth(mk);
+    var kids = repKidsForMonth(mk);
+    var staff = staffList();
+    var exps = repExpenses(mk);
+
+    var totKids = {present: 0, absent: 0};
+    var kidRows = [], dayHead = [B("الاسم"), B("ولد/بنت")], daySub = ["", ""];
+    for(var d = 1; d <= nd; d++){
+      var wd = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, d).getDay();
+      dayHead.push(C(d));
+      daySub.push({v: repWeekdayShort(wd), s: 1});
+    }
+    dayHead.push(B("حضر"), B("غاب"));
+    daySub.push("", "");
+    var header1 = dayHead, header2 = daySub;
+    kids.forEach(function(ch){
+      var r = repChildMarks(mk, ch);
+      totKids.present += r.present; totKids.absent += r.absent;
+      var row = [ch.name, repGender(ch)];
+      for(var d = 1; d <= nd; d++) row.push({v: r.marks[d] || "", s: 4});
+      row.push(C(r.present)); row.push(C(r.absent));
+      kidRows.push(row);
+    });
+
+    var staffRows = [], totStaff = {present: 0, absent: 0, leave: 0};
+    staff.forEach(function(p){
+      var r = repStaffMarks(mk, p.id);
+      totStaff.present += r.present; totStaff.absent += r.absent; totStaff.leave += r.leave;
+      var row = [p.name, p.role || "عامل"];
+      for(var d = 1; d <= nd; d++) row.push({v: r.marks[d] || "", s: 4});
+      row.push(C(r.present)); row.push(C(r.absent)); row.push(C(r.leave));
+      staffRows.push(row);
+    });
+
+    var feeTotal = 0, feePaid = 0, feeRows = [];
+    kids.forEach(function(ch){
+      var amt = repFeeOf(mk, ch), paid = repPaidOf(mk, ch.id);
+      feeTotal += amt; if(paid) feePaid += amt;
+      feeRows.push([ch.name, repGender(ch), M(amt), paid ? "مدفوع" : "متأخر",
+                    M(Number(ch.fee) || 0), amt === (Number(ch.fee) || 0) ? "" : "متعدل الشهر ده"]);
+    });
+    var expTotal = 0, expRows = [];
+    exps.forEach(function(e){
+      var a = Number(e.amount) || 0;
+      expTotal += a;
+      expRows.push([e.date || "", e.type || "", e.note || "", M(a)]);
+    });
+
+    var sheets = [];
+
+    /* 1) ملخص */
+    var sumRows = [
+      [H("تقرير شهر " + repMonthName(mk))],
+      [],
+      [B("البند"), H("القيمة")],
+      ["اسم الحضانة", repNurseryName()],
+      ["الشهر", repMonthName(mk)],
+      ["تاريخ التصدير", dayKey(new Date())],
+      ["عدد الأطفال", kids.length],
+      ["أيام الحضانة في الشهر", repOpenDays(mk)],
+      ["إجمالي أيام الحضور (أطفال)", totKids.present],
+      ["إجمالي أيام الغياب (أطفال)", totKids.absent],
+      ["عدد العاملين", staff.length],
+      ["أيام حضور العاملين", totStaff.present],
+      ["أيام غياب العاملين", totStaff.absent],
+      ["أيام أجازة العاملين", totStaff.leave],
+      ["الفواتير المطلوبة (جنيه)", M(feeTotal)],
+      ["المحصّل (جنيه)", M(feePaid)],
+      ["المتأخر (جنيه)", M(feeTotal - feePaid)],
+      ["المصروفات (جنيه)", M(expTotal)],
+      ["الصافي (جنيه)", MB(feePaid - expTotal)]
+    ];
+    sheets.push({name: "ملخص", cols: [30, 22], rows: sumRows});
+
+    /* 2) حضور الأطفال */
+    var kidSheetRows = [header1, header2];
+    kidRows.forEach(function(r){ kidSheetRows.push(r); });
+    if(!kidRows.length) kidSheetRows.push(["مفيش أطفال مسجلين", ""]);
+    sheets.push({name: "حضور الأطفال", freeze: 2,
+                 cols: [22, 9].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6]),
+                 rows: kidSheetRows});
+
+    /* 3) حضور العاملين */
+    var staffHead = [B("الاسم"), B("الوظيفة")];
+    for(var d2 = 1; d2 <= nd; d2++) staffHead.push(C(d2));
+    staffHead.push(B("حضر"), B("غاب"), B("أجازة"));
+    var staffSheetRows = [staffHead];
+    staffRows.forEach(function(r){ staffSheetRows.push(r); });
+    if(!staffRows.length) staffSheetRows.push(["مفيش عاملين مسجلين", ""]);
+    sheets.push({name: "حضور العاملين", freeze: 1,
+                 cols: [22, 16].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6, 7]),
+                 rows: staffSheetRows});
+
+    /* 4) الفواتير */
+    var feeSheet = [[B("الطفل"), B("ولد/بنت"), B("المبلغ المطلوب"), B("الحالة"), B("المبلغ الشهري"), B("ملاحظة")]];
+    feeRows.forEach(function(r){ feeSheet.push(r); });
+    feeSheet.push([B("الإجمالي"), "", MB(feeTotal), "", "", ""]);
+    feeSheet.push([B("اتحصّل"), "", MB(feePaid), "", "", ""]);
+    feeSheet.push([B("متأخر"), "", MB(feeTotal - feePaid), "", "", ""]);
+    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", ""]);
+    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 10, 15, 20], rows: feeSheet});
+
+    /* 5) المصروفات */
+    var expSheet = [[B("التاريخ"), B("النوع"), B("البيان"), B("المبلغ")]];
+    expRows.forEach(function(r){ expSheet.push(r); });
+    expSheet.push([B("إجمالي المصروفات"), "", "", MB(expTotal)]);
+    if(!expRows.length) expSheet.splice(1, 0, ["مفيش مصروفات مسجلة الشهر ده", "", "", ""]);
+    sheets.push({name: "المصروفات", freeze: 1, cols: [13, 16, 34, 14], rows: expSheet});
+
+    return sheets;
+  }
+
+  function repBuildWorkbook(mk){
+    var sheets = repSheets(mk);
+    var files = [], ct = [], rels = [], wb = [];
+    var NS_R = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+    sheets.forEach(function(sh, i){
+      var n = i + 1;
+      files.push({name: "xl/worksheets/sheet" + n + ".xml", data: repUtf8(repSheetXml(sh, i === 0))});
+      ct.push('<Override PartName="/xl/worksheets/sheet' + n + '.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>');
+      rels.push('<Relationship Id="rId' + n + '" Type="' + NS_R + '/worksheet" Target="worksheets/sheet' + n + '.xml"/>');
+      wb.push('<sheet name="' + repXesc(sh.name) + '" sheetId="' + n + '" r:id="rId' + n + '"/>');
+    });
+    var sId = sheets.length + 1;
+    rels.push('<Relationship Id="rId' + sId + '" Type="' + NS_R + '/styles" Target="styles.xml"/>');
+    ct.push('<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>');
+
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+      + '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+      + '<Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'
+      + ct.join("")
+      + '</Types>';
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + '<Relationship Id="rId1" Type="' + NS_R + '/officeDocument" Target="xl/workbook.xml"/>'
+      + '</Relationships>';
+    var workbook = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="' + NS_R + '">'
+      + '<workbookPr/>'
+      + '<sheets>' + wb.join("") + '</sheets>'
+      + '</workbook>';
+    var wbRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+      + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + rels.join("")
+      + '</Relationships>';
+
+    var all = [
+      {name: "[Content_Types].xml", data: repUtf8(contentTypes)},
+      {name: "_rels/.rels", data: repUtf8(rootRels)},
+      {name: "xl/workbook.xml", data: repUtf8(workbook)},
+      {name: "xl/_rels/workbook.xml.rels", data: repUtf8(wbRels)},
+      {name: "xl/styles.xml", data: repUtf8(REP_STYLES)}
+    ].concat(files);
+    return repZip(all);
+  }
+
+  /* ---------- الشاشة ---------- */
+  function repMonthData(mk){
+    var kids = repKidsForMonth(mk);
+    var paid = 0, total = 0;
+    kids.forEach(function(ch){
+      var a = repFeeOf(mk, ch);
+      total += a;
+      if(repPaidOf(mk, ch.id)) paid += a;
+    });
+    var exps = repExpenses(mk);
+    var expTotal = 0;
+    exps.forEach(function(e){ expTotal += Number(e.amount) || 0; });
+    var openDays = repOpenDays(mk);
+    return {kids: kids.length, staff: staffList().length, paid: paid, total: total,
+            exp: expTotal, expCount: exps.length, openDays: openDays};
+  }
+
+  function renderRep(){
+    var sel = document.getElementById("repMonthSel");
+    if(!sel) return;
+    var months = repMonths();
+    var cur = sel.value;
+    if(months.indexOf(cur) < 0) cur = months[0];
+    var opts = [];
+    for(var i = 0; i < months.length; i++){
+      var mk = months[i];
+      var nm = repMonthName(mk) + (mk === MK ? " (الشهر الحالي)" : "");
+      opts.push('<option value="' + mk + '"' + (mk === cur ? ' selected' : '') + '>' + esc(nm) + '</option>');
+    }
+    sel.innerHTML = opts.join("");
+    var d = repMonthData(cur);
+    document.getElementById("repMonthLabel").textContent = repMonthName(cur);
+    document.getElementById("repKids").textContent = d.kids;
+    document.getElementById("repStaff").textContent = d.staff;
+    document.getElementById("repPaid").textContent = money(d.paid);
+    document.getElementById("repExp").textContent = money(d.exp);
+    var last = repExports()[cur];
+    var lastTxt = "لسه ما نزّلتوش";
+    if(last){
+      var dt = new Date(last);
+      if(!isNaN(dt.getTime())) lastTxt = "آخر تنزيل: " + dt.getDate() + " " + MONTHS[dt.getMonth()] + " " + dt.getFullYear();
+    }
+    document.getElementById("repDlPill").textContent = last ? "اتنزّل قبل كده" : "لسه ما اتنزّلش";
+    document.getElementById("repLast").textContent = "الشهر ده فيه "
+      + repCount(d.kids, "طفل", "طفلين", "أطفال", "طفل") + " · "
+      + repCount(d.staff, "عامل", "عاملين", "عاملين", "عامل") + " · "
+      + repCount(d.expCount, "مصروف", "مصروفين", "مصروفات", "مصروف")
+      + " · " + lastTxt;
+  }
+
+  function repDownload(){
+    var sel = document.getElementById("repMonthSel");
+    var mk = (sel && sel.value) || MK;
+    try{
+      var bytes = repBuildWorkbook(mk);
+      var blob = new Blob([bytes], {type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "nursery-" + mk + ".xlsx";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function(){ try{ URL.revokeObjectURL(url); }catch(e){} }, 5000);
+      repExports()[mk] = new Date().toISOString();
+      save();
+      renderRep();
+      toast("نزل ملف إكسل لشهر " + repMonthName(mk));
+    }catch(e){
+      if(window.console && console.error) console.error(e);
+      toast("مش قادر أعمل الملف، جرّب تاني");
+    }
+  }
+
+  document.getElementById("repMonthSel").addEventListener("change", renderRep);
+  document.getElementById("repDlBtn").addEventListener("click", repDownload);
+
   /* ---------- tabs ---------- */
-  var TABS = {att:"tab-att", kids:"tab-kids", staff:"tab-staff", fee:"tab-fee", exp:"tab-exp", msg:"tab-msg"};
+  var TABS = {att:"tab-att", kids:"tab-kids", staff:"tab-staff", fee:"tab-fee", exp:"tab-exp", msg:"tab-msg", rep:"tab-rep"};
   function showTab(name){
     Object.keys(TABS).forEach(function(k){
       document.getElementById(TABS[k]).hidden = (k !== name);
@@ -1534,6 +2057,7 @@ footer b{color:#475569}
     if(name==="kids") renderKids();
     if(name==="staff") renderStaff();
     if(name==="exp") renderExp();
+    if(name==="rep") renderRep();
     window.scrollTo(0,0);
   }
   document.querySelectorAll("nav button").forEach(function(b){
