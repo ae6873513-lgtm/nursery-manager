@@ -178,7 +178,7 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
 .pill.m{background:#e6f0fb;color:#1d4ed8}
 .pill.f{background:#fde8f1;color:#a12b63}
 .pill.needg{background:var(--amber-soft);color:var(--amber);border:0;font:inherit;font-size:11px;
-  padding:3px 8px;border-radius:999px;font-weight:600;cursor:pointer}
+  padding:3px 8px;border-radius:999px;font-weight:600;cursor:pointer;white-space:nowrap}
 .staff-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 
 /* ---------- شيت العاملين ---------- */
@@ -334,7 +334,7 @@ footer b{color:#475569}
     <div class="stats">
       <div class="stat ok"><span class="n" id="sIn">0</span><span class="l">حاضرين</span></div>
       <div class="stat"><span class="n" id="sOut">0</span><span class="l">انصرفوا</span></div>
-      <div class="stat warn"><span class="n" id="sAbs">0</span><span class="l">لسه مجاش</span></div>
+      <div class="stat warn"><span class="n" id="sAbs">0</span><span class="l">لسه مجوش</span></div>
     </div>
     <p class="hint" id="monthOpenLine" style="margin:0 2px 10px"></p>
     <div class="headrow">
@@ -891,13 +891,27 @@ footer b{color:#475569}
     if(n <= 10) return n + " أيام";
     return n + " يوم";
   }
+  /* ---------- صيغة الكلام حسب ولد/بنت ----------
+     بنختار الصيغة من خانة الطفل (حضر/حضرت، غاب/غابت).
+     لو الجنس لسه ما اتحددش بنكتب صيغة محايدة ما تفترضش ولد ولا بنت،
+     وبنعرض زرار "حدد ولد/بنت" جنب الاسم. */
+  function gword(ch, male, female, neutral){
+    if(ch && ch.g === "m") return male;
+    if(ch && ch.g === "f") return female;
+    return neutral;
+  }
+  function gTagOf(ch){
+    return ch.g === "m" ? '<span class="pill m">ولد</span>'
+         : ch.g === "f" ? '<span class="pill f">بنت</span>'
+         : '<button class="pill needg" data-act="edit" data-id="'+ch.id+'">حدد ولد/بنت</button>';
+  }
   function monthLine(chId){
-    var s = monthStats(chId);
+    var s = monthStats(chId), ch = childById(chId);
     if(!s.present && !s.absent) return '<div class="att-sum">مفيش أيام مسجلة الشهر ده</div>';
     return '<div class="att-sum">'
-      + '<span><span class="p"><b>حضر ' + daysText(s.present) + '</b></span>'
+      + '<span><span class="p"><b>' + gword(ch, "حضر", "حضرت", "حضور") + ' ' + daysText(s.present) + '</b></span>'
       + '<span class="dot">·</span>'
-      + '<span class="a"><b>غاب ' + daysText(s.absent) + '</b></span></span>'
+      + '<span class="a"><b>' + gword(ch, "غاب", "غابت", "غياب") + ' ' + daysText(s.absent) + '</b></span></span>'
       + '<span>من ' + daysText(s.open) + '</span>'
       + '</div>';
   }
@@ -909,18 +923,20 @@ footer b{color:#475569}
     state.children.forEach(function(ch){
       var rec = att[ch.id] || {};
       var st, pill;
-      if(!rec.in){ st="abs"; nAbs++; pill='<span class="pill abs">لسه مجاش</span>'; }
-      else if(rec.out){ st="out"; nOut++; pill='<span class="pill out">انصرف '+rec.out+'</span>'; }
-      else { st="in"; nIn++; pill='<span class="pill in">حاضر '+rec.in+'</span>'; }
+      if(!rec.in){ st="abs"; nAbs++; pill='<span class="pill abs">'+gword(ch,"لسه مجاش","لسه مجاتش","مفيش حضور")+'</span>'; }
+      else if(rec.out){ st="out"; nOut++; pill='<span class="pill out">'+gword(ch,"انصرف","انصرفت","انصراف")+' '+rec.out+'</span>'; }
+      else { st="in"; nIn++; pill='<span class="pill in">'+gword(ch,"حضر","حضرت","حضور")+' '+rec.in+'</span>'; }
       var btn;
       if(st==="abs") btn = '<button class="btn" data-act="in" data-id="'+ch.id+'">تسجيل حضور</button>';
       else if(st==="in") btn = '<button class="btn ghost" data-act="out" data-id="'+ch.id+'">تسجيل خروج</button>';
       else btn = '<button class="btn muted sm" data-act="undo" data-id="'+ch.id+'">تراجع</button>';
-      var sub = st==="abs" ? "لم يسجل حضور النهاردة"
-              : (st==="in" ? "دخل "+rec.in+" · لسه موجود" : "دخل "+rec.in+" · خرج "+rec.out);
+      var sub = st==="abs"
+        ? gword(ch, "لسه ما سجلش حضور النهاردة", "لسه ما سجلتش حضور النهاردة", "لسه مفيش حضور النهاردة")
+        : (st==="in" ? gword(ch, "دخل "+rec.in+" · لسه موجود", "دخلت "+rec.in+" · لسه موجودة", "حضور "+rec.in+" · لسه موجود")
+                     : gword(ch, "دخل "+rec.in+" · خرج "+rec.out, "دخلت "+rec.in+" · خرجت "+rec.out, "حضور "+rec.in+" · انصراف "+rec.out));
       html += '<div class="row stack"><div class="rtop">'
         + '<div class="avatar">'+esc(initials(ch.name))+'</div>'
-        + '<div class="rmain"><div class="rname">'+esc(ch.name)+'</div><div class="rsub">'+sub+'</div></div>'
+        + '<div class="rmain"><div class="rname">'+esc(ch.name)+' '+gTagOf(ch)+'</div><div class="rsub">'+sub+'</div></div>'
         + pill + btn + '</div>' + monthLine(ch.id) + '</div>';
     });
     if(!state.children.length){
@@ -1535,11 +1551,13 @@ footer b{color:#475569}
     if(act==="amt"){ openAmtSheet(id); return; }
     if(act==="in"){
       att[id] = {in: nowHM(), out:null};
-      toast("تم تسجيل حضور " + (childById(id)||{}).name);
+      var chIn = childById(id) || {};
+      toast(gword(chIn, "حضر " + chIn.name, "حضرت " + chIn.name, "تم تسجيل حضور " + chIn.name));
     } else if(act==="out"){
       if(!att[id]) att[id] = {in: nowHM(), out:null};
       att[id].out = nowHM();
-      toast("تم تسجيل خروج " + (childById(id)||{}).name);
+      var chOut = childById(id) || {};
+      toast(gword(chOut, "خرج " + chOut.name, "خرجت " + chOut.name, "تم تسجيل خروج " + chOut.name));
     } else if(act==="undo"){
       delete att[id];
       toast("تم إلغاء تسجيل اليوم");
