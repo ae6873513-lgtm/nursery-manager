@@ -1485,8 +1485,13 @@ html:not(.has-splash) #splash{display:none}
   /* المبلغ المطلوب بيتحسب من الأجزاء أول ما تتكتب */
   function syncAmtFromParts(){
     var p = readSplitInputs();
-    if(!p) return;
+    var info = document.getElementById("aSplitInfo");
+    if(!p){
+      if(info) info.textContent = "من غير تقسيم: المبلغ كله على بعضه.";
+      return;
+    }
     document.getElementById("aAmount").value = String(p.reg + p.uni + p.tui);
+    if(info) info.textContent = "المجموع " + egp(p.reg + p.uni + p.tui) + " · هيتحفظ للشهر ده بس";
   }
   function afterAmtChange(){
     save();
