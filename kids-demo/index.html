@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0f766e">
+<title>ألوان — منصة تعلّم الأطفال (نموذج تجريبي)</title>
+<style>
+:root{
+  --bg:#f4f6f5;--card:#fff;--ink:#14211f;--muted:#6b7b78;
+  --primary:#0f766e;--primary-dark:#0b5d57;--soft:#e6f4f2;
+  --green:#15803d;--green-soft:#dcfce7;--amber:#a16207;--amber-soft:#fef3c7;
+  --rose:#be123c;--rose-soft:#ffe4e6;--line:#e4eae8;--r:16px;--star:#f59e0b;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{font-family:"Noto Kufi Arabic","Segoe UI",Tahoma,system-ui,sans-serif;background:#e7ecea;color:var(--ink);font-size:16px;line-height:1.55}
+button{font-family:inherit}
+.app{max-width:430px;margin:0 auto;height:100vh;height:100dvh;background:var(--bg);display:flex;flex-direction:column;position:relative;overflow:hidden}
+header{position:relative;z-index:20;flex:0 0 auto;background:linear-gradient(160deg,#0f766e,#0b5d57);color:#fff;padding:12px 14px 14px;box-shadow:0 2px 10px rgba(11,93,87,.18)}
+.hrow{display:flex;align-items:center;gap:10px}
+.mark{width:36px;height:36px;border-radius:12px;background:rgba(255,255,255,.18);display:grid;place-items:center;flex:0 0 auto;font-size:19px}
+.htxt{display:flex;flex-direction:column;line-height:1.3;min-width:0}
+.htxt b{font-size:16px;font-weight:700}
+.htxt span{font-size:11.5px;opacity:.85}
+.hstars svg{width:13px;height:13px}
+.hstars{margin-inline-start:auto;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.32);color:#fff;font-size:12.5px;padding:5px 10px;border-radius:999px;white-space:nowrap;display:flex;align-items:center;gap:5px}
+.back svg{width:20px;height:20px}
+.back{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.16);border:0;color:#fff;font-size:18px;display:grid;place-items:center;flex:0 0 auto;cursor:pointer}
+main{flex:1 1 auto;padding:14px 14px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+.sect{font-size:13px;font-weight:700;color:var(--muted);margin:16px 2px 8px;display:flex;align-items:center;gap:6px}
+.sect .more{margin-inline-start:auto;font-size:11.5px;color:var(--primary);font-weight:600;background:none;border:0;cursor:pointer}
+.btn{display:block;width:100%;border:0;border-radius:14px;background:var(--primary);color:#fff;font-size:16px;font-weight:700;padding:14px;cursor:pointer}
+.btn:active{background:var(--primary-dark)}
+.btn.ghost{background:#fff;color:var(--primary);border:1.5px solid var(--primary)}
+.btn.soft{background:var(--soft);color:var(--primary-dark)}
+.btn svg{width:18px;height:18px;vertical-align:-4px}
+.btn.small{padding:10px;font-size:14px;border-radius:12px}
+.linkbtn{background:none;border:0;color:var(--primary);font-size:13px;font-weight:600;cursor:pointer;padding:8px}
+.muted{color:var(--muted);font-size:12.5px}
+.center{text-align:center}
+
+/* login */
+.login{padding-top:26px}
+.logo{color:#fff}
+.logo svg{width:44px;height:44px}
+.logo{width:86px;height:86px;margin:0 auto 14px;border-radius:26px;background:linear-gradient(160deg,#0f766e,#0b5d57);display:grid;place-items:center;font-size:44px;box-shadow:0 8px 22px rgba(11,93,87,.22)}
+.login h1{font-size:22px;margin:0 0 4px;text-align:center}
+.login p{margin:0 0 22px;text-align:center;color:var(--muted);font-size:13.5px}
+.codebox{display:flex;gap:8px;direction:ltr;justify-content:center;margin-bottom:16px}
+.codebox input{width:56px;height:62px;text-align:center;font-size:26px;font-weight:700;border:2px solid var(--line);border-radius:14px;background:#fff;color:var(--ink);font-family:inherit}
+.codebox input:focus{outline:none;border-color:var(--primary);background:var(--soft)}
+.err{color:var(--rose);font-size:13px;text-align:center;min-height:20px;margin-bottom:6px}
+.hint{background:var(--soft);border-radius:12px;padding:10px 12px;font-size:12.5px;color:var(--primary-dark);margin-top:14px;text-align:center}
+.footlinks{display:flex;justify-content:center;gap:6px;margin-top:18px;flex-wrap:wrap}
+
+/* home */
+.hello{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;align-items:center;gap:12px}
+.avatar{font-weight:700;color:var(--primary)}
+.avatar{width:50px;height:50px;border-radius:16px;background:var(--soft);display:grid;place-items:center;font-size:26px;flex:0 0 auto}
+.hello b{display:block;font-size:16px}
+.hello span{font-size:12px;color:var(--muted)}
+.progress{margin-top:10px;height:8px;background:var(--line);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--primary);border-radius:99px}
+
+.story-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.story{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;cursor:pointer;padding:0;text-align:right;font-family:inherit;color:inherit}
+.story .art{display:block;width:100%;height:92px}
+.story .st{padding:8px 9px 10px}
+.story{min-width:0}
+.story b{display:block;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.story .st{display:block;min-width:0}
+.story span{font-size:11px;color:var(--muted)}
+.badge{position:absolute;background:var(--star);color:#fff;font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px}
+.story{position:relative}
+.story .badge{top:8px;inset-inline-start:8px}
+.story.wide{grid-column:1 / -1;display:flex;align-items:center;gap:10px;padding:8px}
+.story.wide .art{width:74px;height:60px;border-radius:10px;flex:0 0 auto}
+.story.wide .st{padding:0}
+
+.lesson{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;width:100%;font-family:inherit;color:inherit;text-align:right}
+.lesson .ic svg{width:20px;height:20px}
+.lesson .ic{width:44px;height:44px;border-radius:13px;display:grid;place-items:center;font-size:21px;flex:0 0 auto}
+.lesson b{display:block;font-size:14.5px}
+.lesson span{font-size:12px;color:var(--muted)}
+.lesson .go{margin-inline-start:auto;color:var(--muted)}
+.lesson .go svg{width:18px;height:18px;transform:scaleX(-1)}
+
+/* reader */
+.reader{padding:0 0 8px}
+.reader .scene{border-radius:0 0 20px 20px;overflow:hidden;background:#fff}
+.reader .scene svg{display:block;width:100%;height:auto}
+.rbody{padding:16px 18px}
+.rtext{font-size:19px;line-height:2;margin:0 0 16px;min-height:120px}
+.dots{display:flex;gap:6px;justify-content:center;margin:14px 0}
+.dots i{width:7px;height:7px;border-radius:99px;background:var(--line)}
+.dots i.on{background:var(--primary);width:20px}
+.raudio{display:flex;gap:8px;align-items:center;margin-bottom:14px}
+.raudio button{flex:1}
+.qbox{background:var(--soft);border-radius:16px;padding:14px}
+.qbox h3{margin:0 0 10px;font-size:15px}
+.opt{display:block;width:100%;text-align:right;background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;margin-bottom:8px;cursor:pointer;font-family:inherit;color:inherit}
+.opt.correct{background:var(--green-soft);border-color:var(--green);color:var(--green);font-weight:700}
+.opt.wrong{background:var(--rose-soft);border-color:var(--rose);color:var(--rose)}
+.fb{font-size:13.5px;margin-top:6px;font-weight:600}
+.fb.ok{color:var(--green)}.fb.no{color:var(--rose)}
+.reward{background:#fff;border:1px dashed var(--star);border-radius:16px;padding:16px;text-align:center;margin-top:12px}
+.reward .big{color:var(--star);display:flex;justify-content:center}
+.reward .big svg{width:48px;height:48px}
+.reward b{display:block;font-size:16px;margin-top:6px;color:var(--amber)}
+
+/* report */
+.childrow{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid var(--line)}
+.childrow:last-child{border-bottom:0}
+.childrow .nm{font-size:14px;font-weight:600}
+.childrow .sb{font-size:11.5px;color:var(--muted)}
+.chip{background:var(--soft);color:var(--primary-dark);font-size:11px;padding:3px 8px;border-radius:99px;white-space:nowrap}
+.chip.star{background:var(--amber-soft);color:var(--amber);display:inline-flex;align-items:center;gap:4px}
+.chip.star svg{width:12px;height:12px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:4px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.stat .n{display:block;font-size:19px;font-weight:700;color:var(--primary)}
+.stat .l{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.logitem{display:flex;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:13px}
+.logitem:last-child{border-bottom:0}
+.logitem .t{color:var(--muted);font-size:11.5px;margin-top:2px}
+
+/* admin */
+.field{margin-bottom:12px}
+.field label{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.field input[type=text],.field textarea{width:100%;border:1.5px solid var(--line);border-radius:12px;padding:11px 12px;font-family:inherit;font-size:14px;color:var(--ink);background:#fff}
+.field textarea{min-height:96px;line-height:1.8;resize:vertical}
+.picker{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.picker button{border:2px solid var(--line);border-radius:12px;padding:0;overflow:hidden;background:#fff;cursor:pointer;line-height:0}
+.picker button.on{border-color:var(--primary);box-shadow:0 0 0 3px var(--soft)}
+.picker svg{width:100%;height:56px;display:block}
+.upload{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--muted)}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#14211f;color:#fff;font-size:13px;padding:11px 16px;border-radius:12px;z-index:50;max-width:320px;text-align:center}
+nav.tabs{flex:0 0 auto;display:flex;background:#fff;border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+nav.tabs button{flex:1;background:none;border:0;padding:6px 2px;font-size:10.5px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;font-family:inherit}
+nav.tabs button .ic{width:20px;height:20px;display:block}
+nav.tabs button .ic svg{width:20px;height:20px;display:block}
+nav.tabs button.on{color:var(--primary);font-weight:700}
+.hide{display:none !important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header id="hdr"></header>
+  <main id="main"></main>
+  <nav class="tabs hide" id="tabs">
+    <button data-tab="home" class="on"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg></span>الرئيسية</button>
+    <button data-tab="stories"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5h6a3 3 0 0 1 3 3v11a3 3 0 0 0-3-3H4z"/><path d="M20 5h-6a3 3 0 0 0-3 3v11a3 3 0 0 1 3-3h6z"/></svg></span>القصص</button>
+    <button data-tab="lessons"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg></span>عربي وحساب</button>
+  </nav>
+</div>
+<script>
+/* ---------- illustrations (inline SVG, no files, no network) ---------- */
+function svg(inner, bg1, bg2){
+  return '<svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">'+
+    '<defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1">'+
+    '<stop offset="0" stop-color="'+bg1+'"/><stop offset="1" stop-color="'+bg2+'"/></linearGradient></defs>'+
+    '<rect width="320" height="200" fill="url(#g)"/>'+inner+'</svg>';
+}
+var ART = {
+  cat: svg('<circle cx="252" cy="46" r="20" fill="#fde68a"/><circle cx="244" cy="40" r="17" fill="#1e3a5f" opacity=".85"/>'+
+    '<g fill="#fff"><circle cx="255" cy="24" r="1.6"/><circle cx="272" cy="40" r="1.4"/><circle cx="236" cy="58" r="1.5"/><circle cx="284" cy="66" r="1.2"/></g>'+
+    '<rect y="150" width="320" height="50" fill="#134e4a"/>'+
+    '<g fill="#0b3b38"><path d="M120 150c0-18 10-30 24-30s24 12 24 30z"/><path d="M136 120l-6-16 14 8z"/><path d="M152 120l8-16 6 16z"/></g>'+
+    '<g fill="#e8fbf7"><circle cx="137" cy="140" r="3"/><circle cx="151" cy="140" r="3"/></g>','#0f2c4a','#0b3b38'),
+  star: svg('<g fill="#fde68a"><path d="M160 40l12 30 32 3-24 22 7 32-27-17-27 17 7-32-24-22 32-3z"/></g>'+
+    '<g fill="#fff" opacity=".8"><circle cx="60" cy="40" r="2"/><circle cx="250" cy="60" r="2.5"/><circle cx="280" cy="140" r="2"/><circle cx="40" cy="120" r="2"/><circle cx="200" cy="30" r="1.8"/></g>','#122a4d','#0a1a33'),
+  moon: svg('<circle cx="160" cy="86" r="46" fill="#fef3c7"/><circle cx="184" cy="70" r="42" fill="#122a4d"/>'+
+    '<g fill="#fff" opacity=".85"><circle cx="70" cy="50" r="2"/><circle cx="250" cy="120" r="2"/><circle cx="110" cy="150" r="1.6"/></g>'+
+    '<rect y="160" width="320" height="40" fill="#0b3b38"/>','#122a4d','#0a1a33'),
+  boat: svg('<circle cx="258" cy="46" r="22" fill="#fde68a"/>'+
+    '<path d="M60 130h200l-24 30H84z" fill="#b45309"/><rect x="152" y="60" width="6" height="70" fill="#78350f"/>'+
+    '<path d="M158 62l58 44h-58z" fill="#fff"/>'+
+    '<path d="M0 150c30-10 60 10 90 0s60 10 90 0 60 10 90 0 50 10 50 10v50H0z" fill="#0e7490"/>','#7dd3fc','#38bdf8'),
+  fish: svg('<g><ellipse cx="150" cy="100" rx="46" ry="30" fill="#f59e0b"/><path d="M196 100l34-24v48z" fill="#f59e0b"/>'+
+    '<circle cx="128" cy="92" r="5" fill="#14211f"/><path d="M150 78c8 14 8 30 0 44" stroke="#d97706" stroke-width="4" fill="none"/></g>'+
+    '<g fill="#0e7490"><path d="M40 200c0-30 8-50 18-60-4 30 0 40 6 60z"/><path d="M250 200c0-24 6-40 14-48-3 24 0 32 5 48z"/></g>'+
+    '<g fill="#e0f2fe" opacity=".85"><circle cx="70" cy="60" r="6"/><circle cx="86" cy="40" r="4"/><circle cx="240" cy="70" r="5"/></g>','#0e7490','#155e75'),
+  rabbit: svg('<circle cx="252" cy="44" r="20" fill="#fde68a"/>'+
+    '<ellipse cx="160" cy="150" rx="46" ry="34" fill="#f5f5f4"/>'+
+    '<ellipse cx="150" cy="104" rx="26" ry="24" fill="#f5f5f4"/><ellipse cx="138" cy="62" rx="8" ry="24" fill="#f5f5f4"/><ellipse cx="162" cy="60" rx="8" ry="24" fill="#f5f5f4"/>'+
+    '<circle cx="142" cy="102" r="3.4" fill="#14211f"/><circle cx="160" cy="102" r="3.4" fill="#14211f"/><circle cx="151" cy="112" r="3" fill="#f9a8d4"/>'+
+    '<rect y="176" width="320" height="24" fill="#16a34a"/>','#bbf7d0','#86efac'),
+  carrot: svg('<rect y="150" width="320" height="50" fill="#92400e"/>'+
+    '<g><path d="M150 130l14 54 14-54z" fill="#ea580c"/><path d="M164 128c-6-18-2-26 8-34-2 14 2 22 8 30z" fill="#16a34a"/>'+
+    '<path d="M164 132c8-14 18-18 28-18-8 10-14 14-18 24z" fill="#22c55e"/></g>'+
+    '<g><path d="M70 140l10 40 10-40z" fill="#ea580c"/><path d="M80 138c-4-12 0-18 6-24-1 10 2 16 6 22z" fill="#16a34a"/></g>'+
+    '<g><path d="M240 146l8 34 8-34z" fill="#ea580c"/><path d="M248 144c-4-10 0-16 5-21-1 9 2 14 5 19z" fill="#16a34a"/></g>','#fef3c7','#fde68a'),
+  ba: svg('<text x="160" y="120" font-size="96" font-family="Noto Kufi Arabic,Tahoma" text-anchor="middle" fill="#0f766e">ب</text>'+
+    '<g><ellipse cx="60" cy="160" rx="26" ry="18" fill="#f59e0b"/><path d="M34 158c-8-6-12-2-10 6 4 4 10 2 14-2z" fill="#f59e0b"/><circle cx="52" cy="150" r="3" fill="#14211f"/><path d="M86 160l14 8-14 8z" fill="#d97706"/></g>'+
+    '<g><circle cx="262" cy="158" r="16" fill="#fbbf24"/><g stroke="#fbbf24" stroke-width="4"><path d="M262 132v-10"/><path d="M288 158h10"/><path d="M236 158h-10"/><path d="M280 140l7-7"/><path d="M244 140l-7-7"/></g></g>','#ecfdf5','#d1fae5'),
+  math: svg('<g fill="#0f766e"><circle cx="96" cy="80" r="18"/><circle cx="136" cy="80" r="18"/><circle cx="176" cy="80" r="18"/></g>'+
+    '<text x="160" y="150" font-size="46" font-family="Noto Kufi Arabic,Tahoma" text-anchor="middle" fill="#0b5d57">3 + 2 = ؟</text>'+
+    '<g fill="#f59e0b"><circle cx="230" cy="66" r="18"/><circle cx="270" cy="66" r="18"/></g>','#ecfdf5','#d1fae5')
+};
+
+
+/* ---------- icons (inline SVG, no emoji, no files) ---------- */
+var IC={
+  leaf:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19c0-8 5-13 14-14 0 9-5 14-13 14"/><path d="M5 19l6-6"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 5h6a3 3 0 0 1 3 3v11a3 3 0 0 0-3-3H4z"/><path d="M20 5h-6a3 3 0 0 0-3 3v11a3 3 0 0 1 3-3h6z"/></svg>',
+  pencil:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 20h4L20 8l-4-4L4 16z"/></svg>',
+  sound:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><path d="M4 9h3l4-4v14l-4-4H4z"/><path d="M16 8a5 5 0 0 1 0 8"/></svg>',
+  star:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 3l2.6 5.6 6 .7-4.5 4.1 1.2 6-5.3-3-5.3 3 1.2-6L3.4 9.3l6-.7z"/></svg>',
+  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>'
+};
+
+/* ---------- seed data ---------- */
+function seed(){
+  return {
+    children:[
+      {id:'c1',name:'مريم',avatar:'🐰',code:'1234'},
+      {id:'c2',name:'يوسف',avatar:'🦁',code:'5678'}
+    ],
+    stories:[
+      {id:'s1',title:'القطة الصغيرة والنجمة',art:'cat',mins:5,new:false,audio:null,
+       pages:[{art:'cat',text:'في ليلة هادية، قعدت القطة الصغيرة على السطح، وبصّت للسما.'},
+              {art:'star',text:'شافت نجمة صغيرة بتلمع في البعيد، فقالت لها: إزيك يا نجمة؟'},
+              {art:'moon',text:'ابتسمت النجمة وقالت: أنا شايفاكي كل ليلة. نامي، وأنا هحرس حلمك.'}],
+       q:{text:'فين قعدت القطة الصغيرة؟',opts:['على السطح','في البحر','في العربية'],ok:0}},
+      {id:'s2',title:'رحلة في البحر الأزرق',art:'boat',mins:4,new:false,audio:null,
+       pages:[{art:'boat',text:'صحي السمك الصغير وقال: النهاردة هروح أشوف البحر كله.'},
+              {art:'fish',text:'سبح بين الصخور والشعب المرجانية، وسلّم على أصحابه كلهم.'},
+              {art:'boat',text:'رجع البيت فرحان، وقال لمامته: البحر كبير أوي، وأنا سبحت فيه لوحدي.'}],
+       q:{text:'مين اللي راح يشوف البحر؟',opts:['الأرنب','السمكة','القطة'],ok:1}},
+      {id:'s3',title:'أرنوب والجزر',art:'rabbit',mins:6,new:false,audio:null,
+       pages:[{art:'rabbit',text:'أرنوب كان بيحب الجزر أكتر من أي حاجة في الدنيا.'},
+              {art:'carrot',text:'راح الجنينة الصبح، ولقى جزرة كبيرة، قطفها وحطها في السلة.'},
+              {art:'rabbit',text:'قسم أرنوب الجزر مع أصحابه، وقال: الأكل بيبقى أحلى لما نتشارك.'}],
+       q:{text:'أرنوب عمل إيه بالجزر؟',opts:['أكله لوحده','رماه','قسمه مع أصحابه'],ok:2}}
+    ],
+    lessons:[
+      {id:'l1',title:'حرف الباء',art:'ba',sub:'نلاقي الكلمة اللي بتبدأ بحرف ب',
+       q:{text:'أنهي كلمة بتبدأ بحرف «ب»؟',opts:['شمس','بطة','قلم'],ok:1}},
+      {id:'l2',title:'الجمع لحد 10',art:'math',sub:'3 تفاحات + 2 تفاحات',
+       q:{text:'3 + 2 = كام؟',opts:['4','5','6'],ok:1}}
+    ],
+    log:[
+      {child:'c1',item:'s1',title:'القطة الصغيرة والنجمة',mins:6,stars:1,at:'امبارح 7:40 م'},
+      {child:'c1',item:'s3',title:'أرنوب والجزر',mins:5,stars:1,at:'النهاردة 10:15 ص'},
+      {child:'c2',item:'s2',title:'رحلة في البحر الأزرق',mins:4,stars:1,at:'امبارح 6:05 م'}
+    ],
+    subs:34, price:200
+  };
+}
+
+/* ---------- state ---------- */
+var KEY='alwan-demo-v1';
+var mem=null;
+function load(){
+  if(mem) return mem;
+  try{ var raw=localStorage.getItem(KEY); mem = raw?JSON.parse(raw):seed(); }
+  catch(e){ mem=seed(); }
+  return mem;
+}
+function save(){
+  try{ localStorage.setItem(KEY,JSON.stringify(mem)); }catch(e){}
+}
+var S=load();
+var ui={child:null,view:'login',story:null,page:0,answered:false,lesson:null,newArt:'cat',newAudio:null};
+
+/* ---------- helpers ---------- */
+function el(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
+function child(){return S.children.filter(function(c){return c.id===ui.child;})[0];}
+function starsOf(id){return S.log.filter(function(l){return l.child===id;}).reduce(function(a,l){return a+(l.stars||0);},0);}
+function readsOf(id){return S.log.filter(function(l){return l.child===id;}).length;}
+function toast(msg){
+  var t=document.createElement('div');t.className='toast';t.textContent=msg;document.body.appendChild(t);
+  setTimeout(function(){t.remove();},2200);
+}
+var speaking=false;
+function speak(text){
+  try{
+    if(!('speechSynthesis' in window)) { toast('الصوت مش متاح على المتصفح ده'); return; }
+    window.speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang='ar-EG'; u.rate=.82; u.pitch=1.05;
+    var v=window.speechSynthesis.getVoices().filter(function(x){return /ar/i.test(x.lang);})[0];
+    if(v) u.voice=v;
+    window.speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- router ---------- */
+function go(view,opts){
+  ui.view=view; if(opts) for(var k in opts) ui[k]=opts[k];
+  render(); window.scrollTo(0,0);
+}
+function render(){
+  var hdr=el('hdr'), main=el('main'), tabs=el('tabs');
+  tabs.classList.toggle('hide', ['home','stories','lessons'].indexOf(ui.view)<0);
+  [].forEach.call(tabs.children,function(b){b.classList.toggle('on',b.dataset.tab===ui.view);});
+  if(ui.view==='login'){ hdr.innerHTML=brandHeader(); main.innerHTML=loginView(); bindLogin(); return; }
+  if(ui.view==='home'){ hdr.innerHTML=childHeader('الرئيسية','كود '+child().code); main.innerHTML=homeView(); return; }
+  if(ui.view==='stories'){ hdr.innerHTML=childHeader('القصص','اقرأ واسمع'); main.innerHTML=storiesView(); return; }
+  if(ui.view==='lessons'){ hdr.innerHTML=childHeader('عربي وحساب','دروس قصيرة'); main.innerHTML=lessonsView(); return; }
+  if(ui.view==='reader'){ hdr.innerHTML=backHeader(ui.story.title,'قصة'); main.innerHTML=readerView(); return; }
+  if(ui.view==='lesson'){ hdr.innerHTML=backHeader(ui.lesson.title,'درس'); main.innerHTML=lessonView(); return; }
+  if(ui.view==='report'){ hdr.innerHTML=backHeader('تقرير ولي الأمر','آخر نشاط'); main.innerHTML=reportView(); return; }
+  if(ui.view==='admin'){ hdr.innerHTML=backHeader('لوحة صاحبة المنصة','إدارة المحتوى'); main.innerHTML=adminView(); return; }
+}
+function brandHeader(){
+  return '<div class="hrow"><div class="mark">'+IC.leaf+'</div><div class="htxt"><b>ألوان</b><span>منصة تعلّم الأطفال</span></div>'+
+         '<span class="hstars">نموذج تجريبي</span></div>';
+}
+function childHeader(t,s){
+  return '<div class="hrow"><div class="mark">'+IC.leaf+'</div><div class="htxt"><b>ألوان · '+esc(t)+'</b><span>'+esc(s)+'</span></div>'+
+    '<span class="hstars">'+IC.star+' '+starsOf(ui.child)+'</span></div>';
+}
+function backHeader(t,s){
+  return '<div class="hrow"><button class="back" id="backBtn" aria-label="رجوع">'+IC.back+'</button>'+
+    '<div class="htxt"><b>'+esc(t)+'</b><span>'+esc(s)+'</span></div></div>';
+}
+
+/* ---------- login ---------- */
+function loginView(){
+  return '<div class="login">'+
+    '<div class="logo">'+IC.leaf+'</div>'+
+    '<h1>ألوان</h1><p>منصة تعلّم الأطفال — قصص ودروس بالعربي</p>'+
+    '<div class="codebox" id="codes">'+
+      '<input inputmode="numeric" maxlength="1" aria-label="رقم 1">'+
+      '<input inputmode="numeric" maxlength="1" aria-label="رقم 2">'+
+      '<input inputmode="numeric" maxlength="1" aria-label="رقم 3">'+
+      '<input inputmode="numeric" maxlength="1" aria-label="رقم 4">'+
+    '</div>'+
+    '<div class="err" id="err"></div>'+
+    '<button class="btn" id="loginBtn">ادخل</button>'+
+    '<div class="hint">كود مريم: 1234 &nbsp;·&nbsp; كود يوسف: 5678</div>'+
+    '<div class="footlinks"><button class="linkbtn" id="toReport">تقرير ولي الأمر</button>'+
+    '<button class="linkbtn" id="toAdmin">لوحة صاحبة المنصة</button></div>'+
+    '<div class="muted center" style="margin-top:26px;font-size:11.5px">نموذج تجريبي — الأسماء والقصص والبيانات كلها وهمية</div>'+
+  '</div>';
+}
+function bindLogin(){
+  var ins=[].slice.call(el('codes').querySelectorAll('input'));
+  ins.forEach(function(inp,i){
+    inp.addEventListener('input',function(){
+      inp.value=inp.value.replace(/\D/g,'');
+      if(inp.value && ins[i+1]) ins[i+1].focus();
+    });
+    inp.addEventListener('keydown',function(e){ if(e.key==='Backspace' && !inp.value && ins[i-1]) ins[i-1].focus(); });
+  });
+  el('loginBtn').addEventListener('click',doLogin);
+  ins[3].addEventListener('keydown',function(e){ if(e.key==='Enter') doLogin(); });
+  el('toReport').addEventListener('click',function(){ go('report'); });
+  el('toAdmin').addEventListener('click',function(){ go('admin'); });
+  ins[0].focus();
+}
+function doLogin(){
+  var code=[].slice.call(el('codes').querySelectorAll('input')).map(function(i){return i.value;}).join('');
+  var c=S.children.filter(function(x){return x.code===code;})[0];
+  if(!c){ el('err').textContent='الكود مش مظبوط. جرّب 1234'; return; }
+  ui.child=c.id; go('home');
+}
+
+/* ---------- child home ---------- */
+function homeView(){
+  var c=child(), total=S.stories.length, done=readsOf(c.id);
+  var pct=Math.min(100,Math.round(done/Math.max(total,1)*100));
+  var html='<div class="hello"><div class="avatar">'+esc(c.name.slice(0,1))+'</div><div style="flex:1;min-width:0">'+
+    '<b>إزيك يا '+esc(c.name)+'</b><span>'+done+' قصص · '+starsOf(c.id)+' نجوم · '+total+' قصص متاحة</span>'+
+    '<div class="progress"><i style="width:'+pct+'%"></i></div></div></div>';
+  html+='<div class="sect">قصص الليلة <button class="more" data-go="stories">كل القصص ›</button></div>';
+  html+='<div class="story-grid">'+S.stories.slice(0,3).map(function(s,i){
+    var wide = i===2;
+    return '<button class="story'+(wide?' wide':'')+'" data-story="'+s.id+'">'+ART[s.art]+'<span class="st"><b>'+esc(s.title)+'</b>'+
+      '<span>'+s.pages.length+' صفحات · '+s.mins+' دقايق'+(wide?' · اقرأ واسمع':'')+'</span></span>'+(s.new?'<span class="badge">جديدة</span>':'')+'</button>';
+  }).join('')+'</div>';
+  html+='<div class="sect">عربي وحساب</div>'+S.lessons.map(lessonRow).join('');
+  html+='<div class="sect">لوحة الأسرة</div><div class="card" style="display:flex;gap:8px">'+
+    '<button class="btn ghost small" data-go="report">تقرير ولي الأمر</button>'+
+    '<button class="btn soft small" data-go="admin">لوحة صاحبة المنصة</button></div>';
+  return html;
+}
+function lessonRow(l){
+  return '<button class="lesson" data-lesson="'+l.id+'"><span class="ic" style="background:var(--soft)">'+
+    (l.art==='math'?IC.pencil:IC.book)+'</span><span style="flex:1;min-width:0"><b>'+esc(l.title)+'</b><span>'+esc(l.sub)+'</span></span><span class="go">'+IC.back+'</span></button>';
+}
+function storiesView(){
+  var html='<div class="sect">كل القصص · '+S.stories.length+'</div><div class="story-grid">';
+  html+=S.stories.map(function(s,i){
+    if(i===0) return '<button class="story wide" data-story="'+s.id+'">'+ART[s.art]+
+      '<span class="st"><b>'+esc(s.title)+'</b><span>'+s.pages.length+' صفحات · '+s.mins+' دقايق · اقرأ واسمع</span></span></button>';
+    return '<button class="story" data-story="'+s.id+'">'+ART[s.art]+'<span class="st"><b>'+esc(s.title)+'</b><span>'+s.pages.length+' صفحات</span></span>'+(s.new?'<span class="badge">جديدة</span>':'')+'</button>';
+  }).join('');
+  return html+'</div>';
+}
+function lessonsView(){
+  return '<div class="sect">دروس قصيرة · عربي وحساب</div>'+S.lessons.map(lessonRow).join('')+
+    '<div class="card" style="margin-top:12px"><b style="font-size:14px">كل درس بياخد 3 دقايق</b>'+
+    '<div class="muted" style="margin-top:4px">حرف جديد أو مسألة حساب، وبعدها سؤال ونجمة.</div></div>';
+}
+
+/* ---------- reader ---------- */
+function readerView(){
+  var s=ui.story, p=s.pages[ui.page], last=ui.page===s.pages.length-1;
+  var html='<div class="reader"><div class="scene">'+ART[p.art]+'</div><div class="rbody">'+
+    '<div class="raudio"><button class="btn soft small" id="playBtn">'+IC.sound+'<span style="margin-inline-start:6px">اسمع الصفحة</span></button></div>'+
+    '<p class="rtext">'+esc(p.text)+'</p>'+
+    '<div class="dots">'+s.pages.map(function(_,i){return '<i class="'+(i===ui.page?'on':'')+'"></i>';}).join('')+'</div>';
+  if(!last){
+    html+='<button class="btn" id="nextBtn">الصفحة اللي بعدها</button>';
+    if(ui.page>0) html+='<button class="linkbtn" id="prevBtn" style="width:100%;margin-top:6px">رجوع لصفحة قبل</button>';
+  }else{
+    html+='<div class="qbox"><h3>سؤال صغير: '+esc(s.q.text)+'</h3>'+
+      s.q.opts.map(function(o,i){
+        var cls='opt'+(ui.answered&&i===s.q.ok?' correct':'');
+        return '<button class="'+cls+'" data-opt="'+i+'"'+(ui.answered?' disabled':'')+'>'+esc(o)+'</button>';
+      }).join('')+
+      '<div class="fb'+(ui.answered?' ok':'')+'" id="fb">'+(ui.answered?'إجابة صح — برافو يا '+esc(child().name):'')+'</div></div>';
+    if(ui.answered){
+      html+='<div class="reward"><div class="big">'+IC.star+'</div><b>خدت نجمة!</b>'+
+        '<div class="muted">خلصت «'+esc(s.title)+'» · +'+s.mins+' دقايق قراية</div></div>'+
+        '<button class="btn" id="doneBtn" style="margin-top:12px">رجوع للرئيسية</button>';
+    }
+  }
+  return html+'</div></div>';
+}
+function bindReader(){
+  var s=ui.story;
+  el('playBtn').addEventListener('click',function(){ speak(s.pages[ui.page].text); });
+  if(el('nextBtn')) el('nextBtn').addEventListener('click',function(){ ui.page++; ui.answered=false; render(); window.scrollTo(0,0); });
+  if(el('prevBtn')) el('prevBtn').addEventListener('click',function(){ ui.page--; render(); });
+  if(el('doneBtn')) el('doneBtn').addEventListener('click',function(){ go('home'); });
+  [].forEach.call(document.querySelectorAll('.opt'),function(b){
+    b.addEventListener('click',function(){
+      if(ui.answered) return;
+      var i=+b.dataset.opt, ok=i===s.q.ok;
+      b.classList.add(ok?'correct':'wrong');
+      var fb=el('fb');
+      if(ok){
+        ui.answered=true;
+        fb.className='fb ok'; fb.textContent='صح! برافو يا '+child().name+'\'';
+        S.log.push({child:ui.child,item:s.id,title:s.title,mins:s.mins,stars:1,at:'دلوقتي'});
+        save();
+        setTimeout(function(){ render(); speak('برافو! خدت نجمة'); },700);
+      }else{
+        fb.className='fb no'; fb.textContent='مش دي الإجابة، جرّب تاني';
+        setTimeout(function(){ b.classList.remove('wrong'); },900);
+      }
+    });
+  });
+}
+
+/* ---------- lesson ---------- */
+function lessonView(){
+  var l=ui.lesson;
+  var html='<div class="reader"><div class="scene">'+ART[l.art]+'</div><div class="rbody">'+
+    '<p class="rtext">'+esc(l.sub)+'</p>'+
+    '<div class="qbox"><h3>'+esc(l.q.text)+'</h3>'+
+    l.q.opts.map(function(o,i){
+      var cls='opt'+(ui.answered&&i===l.q.ok?' correct':'');
+      return '<button class="'+cls+'" data-opt="'+i+'"'+(ui.answered?' disabled':'')+'>'+esc(o)+'</button>';
+    }).join('')+
+    '<div class="fb'+(ui.answered?' ok':'')+'" id="fb">'+(ui.answered?'إجابة صح — برافو':'')+'</div></div>';
+  if(ui.answered) html+='<div class="reward"><div class="big">'+IC.star+'</div><b>نجمة تانية!</b><div class="muted">خلصت درس '+esc(l.title)+'</div></div>'+
+    '<button class="btn" id="doneBtn" style="margin-top:12px">رجوع</button>';
+  return html+'</div></div>';
+}
+function bindLesson(){
+  var l=ui.lesson;
+  [].forEach.call(document.querySelectorAll('.opt'),function(b){
+    b.addEventListener('click',function(){
+      if(ui.answered) return;
+      var i=+b.dataset.opt, ok=i===l.q.ok;
+      b.classList.add(ok?'correct':'wrong');
+      var fb=el('fb');
+      if(ok){
+        ui.answered=true; fb.className='fb ok'; fb.textContent='صح! برافو';
+        S.log.push({child:ui.child,item:l.id,title:'درس '+l.title,mins:3,stars:1,at:'دلوقتي'});
+        save(); setTimeout(function(){ render(); },700);
+      }else{ fb.className='fb no'; fb.textContent='قربت… جرّب تاني'; setTimeout(function(){b.classList.remove('wrong');},900); }
+    });
+  });
+  if(el('doneBtn')) el('doneBtn').addEventListener('click',function(){ go('lessons'); });
+}
+
+/* ---------- parent report ---------- */
+function reportView(){
+  var week=S.log.length, mins=S.log.reduce(function(a,l){return a+l.mins;},0), stars=S.log.reduce(function(a,l){return a+(l.stars||0);},0);
+  var html='<div class="stats">'+
+    '<div class="stat"><span class="n">'+week+'</span><span class="l">قراءات الأسبوع</span></div>'+
+    '<div class="stat"><span class="n">'+mins+'</span><span class="l">دقيقة قراية</span></div>'+
+    '<div class="stat"><span class="n">'+stars+'</span><span class="l">نجوم</span></div></div>';
+  html+='<div class="sect">الأطفال</div><div class="card">';
+  html+=S.children.map(function(c){
+    return '<div class="childrow"><div class="avatar" style="width:40px;height:40px;font-size:17px">'+esc(c.name.slice(0,1))+'</div>'+
+      '<div style="flex:1;min-width:0"><div class="nm">'+esc(c.name)+'</div>'+
+      '<div class="sb">'+readsOf(c.id)+' قراءات · '+S.log.filter(function(l){return l.child===c.id;}).reduce(function(a,l){return a+l.mins;},0)+' دقيقة</div></div>'+
+      '<span class="chip star">'+IC.star+' '+starsOf(c.id)+'</span></div>';
+  }).join('')+'</div>';
+  html+='<div class="sect">مين قرأ إيه</div><div class="card">';
+  html+=S.log.slice().reverse().map(function(l){
+    var c=S.children.filter(function(x){return x.id===l.child;})[0]||{name:'—'};
+    return '<div class="logitem"><div style="flex:1;min-width:0"><b>'+esc(c.name)+'</b> قرأ «'+esc(l.title)+'»'+
+      '<div class="t">'+esc(l.at)+'</div></div><span class="chip">'+l.mins+' د</span></div>';
+  }).join('')+'</div>';
+  html+='<button class="btn ghost small" id="backHome" style="margin-top:14px">رجوع</button>';
+  return html;
+}
+
+/* ---------- admin ---------- */
+function adminView(){
+  var reads=S.log.length, rev=S.subs*S.price;
+  var html='<div class="stats">'+
+    '<div class="stat"><span class="n">'+S.subs+'</span><span class="l">مشترك</span></div>'+
+    '<div class="stat"><span class="n">'+S.stories.length+'</span><span class="l">قصة منشورة</span></div>'+
+    '<div class="stat"><span class="n" style="font-size:16px">'+rev.toLocaleString('en-US')+'</span><span class="l">إيراد الشهر (ج.م)</span></div></div>';
+  html+='<div class="sect">أضيفي قصة جديدة</div><div class="card">'+
+    '<div class="field"><label for="tTitle">عنوان القصة</label><input type="text" id="tTitle" placeholder="مثال: الفيل الصغير والبالونة"></div>'+
+    '<div class="field"><label for="tText">نص القصة — كل سطر بيبقى صفحة</label>'+
+    '<textarea id="tText" placeholder="في يوم جميل، خرج الفيل الصغير يتمشى…&#10;لقى بالونة حمرا في السما…&#10;طارت معاه لحد البيت."></textarea></div>'+
+    '<div class="field"><label>صورة الغلاف</label><div class="picker" id="picker">'+
+      Object.keys(ART).map(function(k){return '<button type="button" data-art="'+k+'" class="'+(k===ui.newArt?'on':'')+'">'+ART[k]+'</button>';}).join('')+
+    '</div></div>'+
+    '<div class="field"><label for="tAudio">تسجيل صوتي (اختياري)</label>'+
+    '<input type="file" id="tAudio" accept="audio/*" class="sr"><label for="tAudio" class="btn soft small" id="audioLbl" style="text-align:center">اختاري ملف صوتي</label>'+
+    '<div class="muted" style="margin-top:4px">لو مفيش تسجيل، المنصة بتقرا النص بصوتها لوحدها.</div></div>'+
+    '<button class="btn" id="publishBtn">انشر القصة</button></div>';
+  html+='<div class="sect">قصص المنصة · '+S.stories.length+'</div><div class="card">';
+  html+=S.stories.map(function(s){
+    var n=S.log.filter(function(l){return l.item===s.id;}).length;
+    return '<div class="childrow"><span style="width:34px;height:34px;border-radius:10px;overflow:hidden;flex:0 0 auto">'+ART[s.art]+'</span>'+
+      '<div style="flex:1;min-width:0"><div class="nm">'+esc(s.title)+'</div><div class="sb">'+s.pages.length+' صفحات · '+n+' قراءة</div></div>'+
+      (s.new?'<span class="chip">جديدة</span>':'')+'</div>';
+  }).join('')+'</div>';
+  html+='<button class="btn ghost small" id="backHome2" style="margin-top:14px">رجوع للتطبيق</button>';
+  return html;
+}
+function bindAdmin(){
+  [].forEach.call(document.querySelectorAll('#picker button'),function(b){
+    b.addEventListener('click',function(){
+      ui.newArt=b.dataset.art;
+      [].forEach.call(document.querySelectorAll('#picker button'),function(x){x.classList.remove('on');});
+      b.classList.add('on');
+    });
+  });
+  el('tAudio').addEventListener('change',function(e){
+    var f=e.target.files[0]; if(!f) return;
+    var r=new FileReader(); r.onload=function(){ ui.newAudio=r.result; el('audioLbl').textContent='الصوت اتسجل'; toast('اتسجل الصوت'); }; r.readAsDataURL(f);
+  });
+  el('publishBtn').addEventListener('click',function(){
+    var t=el('tTitle').value.trim(), txt=el('tText').value.trim();
+    if(!t || !txt){ toast('اكتبي العنوان ونص القصة'); return; }
+    var lines=txt.split('\n').map(function(x){return x.trim();}).filter(Boolean);
+    var s={id:'s'+(Date.now()),title:t,art:ui.newArt,mins:Math.max(2,lines.length),new:true,audio:ui.newAudio,
+      pages:lines.map(function(x){return {art:ui.newArt,text:x};}),
+      q:{text:'السؤال: '+(lines[0].slice(0,40)),opts:['أيوه','لأ','مش عارف'],ok:0}};
+    S.stories.push(s); save();
+    ui.newAudio=null;
+    toast('القصة اتنشرت — هتلاقيها عند الأطفال');
+    render();
+  });
+  if(el('backHome2')) el('backHome2').addEventListener('click',function(){ go(ui.child?'home':'login'); });
+}
+
+/* ---------- global clicks ---------- */
+document.addEventListener('click',function(e){
+  var t=e.target.closest('[data-go]'); if(t){ go(t.dataset.go); return; }
+  var st=e.target.closest('[data-story]');
+  if(st){ var s=S.stories.filter(function(x){return x.id===st.dataset.story;})[0]; if(s){ go('reader',{story:s,page:0,answered:false}); } return; }
+  var ls=e.target.closest('[data-lesson]');
+  if(ls){ var l=S.lessons.filter(function(x){return x.id===ls.dataset.lesson;})[0]; if(l){ go('lesson',{lesson:l,answered:false}); } return; }
+  if(e.target.closest('#backBtn')){ go(ui.view==='reader'?'home':ui.view==='lesson'?'lessons':'login'); return; }
+  if(e.target.closest('#backHome')){ go(ui.child?'home':'login'); return; }
+  var tab=e.target.closest('nav.tabs button');
+  if(tab){ go(tab.dataset.tab); return; }
+});
+
+/* per-view binders run after each render */
+var _render=render;
+render=function(){
+  _render();
+  if(ui.view==='reader'){ bindReader(); if(ui.answered && el('doneBtn')) el('doneBtn').scrollIntoView({block:'center'}); }
+  if(ui.view==='lesson'){ bindLesson(); if(ui.answered && el('doneBtn')) el('doneBtn').scrollIntoView({block:'center'}); }
+  if(ui.view==='admin') bindAdmin();
+};
+render();
+</script>
+</body>
+</html>
