@@ -178,6 +178,7 @@ section[hidden]{display:none}
 .btn.ghost{background:var(--soft);color:var(--primary-dark)}
 .btn.line{background:#fff;color:var(--primary-dark);border:1px solid var(--primary)}
 .btn.muted{background:var(--grey-soft);color:var(--grey)}
+.btn.off{background:var(--grey-soft);color:var(--grey);cursor:not-allowed}
 .btn.wide{width:100%;padding:13px;font-size:15px;border-radius:13px}
 .btn.sm{font-size:12.5px;padding:7px 11px;border-radius:10px}
 
@@ -721,6 +722,25 @@ nav button svg{width:19px;height:19px}
     <p class="hint">درجة الأسبوع من 10، ودرجة الشهر من 100، ولكل واحدة ملاحظة لوحدها. الملاحظات وسجل الأسابيع والشهور اللي فاتت من «ملاحظة وسجل».</p>
   </section>
 
+  <!-- الطلاب: تاب ٥ — رسائل -->
+  <section id="tab-st-msg" hidden>
+    <label class="field" for="stMsgStudent">اختار الطالب</label>
+    <select id="stMsgStudent"></select>
+    <div class="chips" id="stTplChips">
+      <button class="chip on" data-sttpl="absent">غياب</button>
+      <button class="chip" data-sttpl="late">تأخير السداد</button>
+      <button class="chip" data-sttpl="hw">الواجب</button>
+      <button class="chip" data-sttpl="thanks">شكر</button>
+    </div>
+    <div class="msgbox" id="stMsgText"></div>
+    <div class="msg-actions">
+      <button class="btn" id="stCopyBtn">نسخ الرسالة</button>
+      <a class="btn ghost" id="stWaBtn" target="_blank" rel="noopener">إرسال على واتساب</a>
+    </div>
+    <p class="hint" id="stMsgNoPhone" hidden>الطالب ده مفيش عليه رقم، فزر واتساب مش هيفتح. اكتب رقم ولي الأمر من تاب «إضافة طالب» وبعدها ابعت.</p>
+    <p class="hint">الرسالة بتتكتب باسم الطالب أوتوماتيك، ولو عليه متأخرات الشهر ده بتتحط في رسالة السداد. وزر واتساب بيفتح على رقم ولي الأمر اللي في بيانات الطالب.</p>
+  </section>
+
 </main>
 
 <footer>
@@ -787,6 +807,10 @@ nav button svg{width:19px;height:19px}
   <button data-stab="exam" aria-label="الامتحان">
     <svg viewBox="0 0 24 24"><path d="M6.5 4.5h11v15h-11z"/><path d="M9 9h6M9 12.5h6M9 16h3.5"/></svg>
     الامتحان
+  </button>
+  <button data-stab="msg" aria-label="رسائل">
+    <svg viewBox="0 0 24 24"><path d="M4 5.5h16v11H9l-5 4z"/><path d="M8.5 9.5h7M8.5 12.5h4"/></svg>
+    رسائل
   </button>
 </nav>
 
@@ -2164,7 +2188,7 @@ nav button svg{width:19px;height:19px}
     var sub = document.querySelector(".brand-txt span");
     if(sub) sub.textContent = (SECTION === "students") ? "لوحة الطلاب والامتحانات" : "لوحة إدارة الحضانة";
   }
-  var ST_TABS = {list:"tab-st-list", add:"tab-st-add", fee:"tab-st-fee", exam:"tab-st-exam"};
+  var ST_TABS = {list:"tab-st-list", add:"tab-st-add", fee:"tab-st-fee", exam:"tab-st-exam", msg:"tab-st-msg"};
   var currentStTab = "list";
 
   function hideAllTabs(){
@@ -2177,7 +2201,7 @@ nav button svg{width:19px;height:19px}
       if(el) el.hidden = true;
     });
   }
-  /* قسم الطلاب بأربع تابات: الطلاب / إضافة طالب / الفواتير / الامتحان */
+  /* قسم الطلاب بخمس تابات: الطلاب / إضافة طالب / الفواتير / الامتحان / رسائل */
   function showStudentTab(name){
     if(!ST_TABS[name]) name = "list";
     currentStTab = name;
@@ -2195,6 +2219,7 @@ nav button svg{width:19px;height:19px}
     if(name === "list") renderStudentList();
     if(name === "fee") renderStudentFees();
     if(name === "exam") renderStudentExam();
+    if(name === "msg") fillStudentSelect();
     if(name === "add"){
       setTimeout(function(){ var el = document.getElementById("stName"); if(el) el.focus(); }, 90);
     }
@@ -2672,6 +2697,7 @@ nav button svg{width:19px;height:19px}
     renderStudentList();
     renderStudentFees();
     renderStudentExam();
+    fillStudentSelect();
     showStudentTab("list");
   }
   function deleteStudent(id){
@@ -2689,6 +2715,7 @@ nav button svg{width:19px;height:19px}
     renderStudentList();
     renderStudentFees();
     renderStudentExam();
+    fillStudentSelect();
     toast("تم حذف " + s.name);
   }
   /* ---------- ربط الأزرار ---------- */
@@ -2898,6 +2925,79 @@ nav button svg{width:19px;height:19px}
       html += '<option value="'+ch.id+'">'+esc(ch.name)+'</option>';
     });
     sel.innerHTML = html;
+  }
+
+  /* ---------- رسائل الطلاب ----------
+     نفس فكرة رسائل الأطفال، بس بكلام مناسب لطالب دروس أكبر سنًا:
+     مفيش صيغة مذكّر/مؤنّث، والرسالة بتطلع من اسم الطالب ورقم ولي الأمر اللي في بياناته. */
+  var stTpl = "absent";
+
+  function stMsgStudent(){
+    var sel = document.getElementById("stMsgStudent");
+    if(!sel) return null;
+    return studentById(sel.value) || studentsList()[0] || null;
+  }
+
+  function buildStudentMessage(){
+    var s = stMsgStudent();
+    if(!s) return "مفيش طلاب لسه. ضيف أول طالب من تاب «إضافة طالب»، وبعدها الرسالة هتتكتب باسمه أوتوماتيك.";
+    var n = s.name, m = MONTHS[today.getMonth()], NN = (window.NURSERY_NAME || "الخطوة الأولى");
+    if(stTpl === "late"){
+      var fee = stFeeOf(s);
+      var paid = !!sPayStore()[s.id];
+      if(!fee){
+        return "مساء الخير،\nتذكير بفاتورة شهر " + m + " لـ " + n + ".\nلو فيه أي استفسار عن الحساب احنا موجودين.\nشكرًا لتعاونك، " + NN + ".";
+      }
+      if(paid){
+        return "مساء الخير،\nفاتورة شهر " + m + " لـ " + n + " متسجلة عندنا مدفوعة، شكرًا لتعاونك.\nلو فيه أي استفسار عن الحساب احنا موجودين.\n" + NN + ".";
+      }
+      return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + egp(fee) + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
+    }
+    if(stTpl === "hw"){
+      return "مساء الخير،\nتذكير صغير بواجب " + n + " قبل الحصة الجاية.\nولو فيه أي جزء صعب، قولنا ونساعد فيه.\nشكرًا، " + NN + ".";
+    }
+    if(stTpl === "thanks"){
+      return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا. مستوى " + n + " في الحصص بيتحسن، وحبينا نقولك.\nسعداء إن " + n + " معانا، " + NN + ".";
+    }
+    return "مساء الخير،\nالنهاردة كان فيه غياب لـ " + n + " في الحصة، وحبينا نطمن حضرتك.\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + NN + ".";
+  }
+
+  function stMsgRender(){
+    var box = document.getElementById("stMsgText");
+    if(!box) return;
+    var txt = buildStudentMessage();
+    box.textContent = txt;
+    var wa = document.getElementById("stWaBtn"), note = document.getElementById("stMsgNoPhone");
+    var s = stMsgStudent();
+    var num = s ? digitsPhone(s.phone) : "";
+    if(!num){
+      wa.removeAttribute("href");
+      wa.classList.add("off");
+      wa.setAttribute("aria-disabled", "true");
+      if(note) note.hidden = false;
+    } else {
+      wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(txt);
+      wa.classList.remove("off");
+      wa.removeAttribute("aria-disabled");
+      if(note) note.hidden = true;
+    }
+  }
+
+  function fillStudentSelect(){
+    var sel = document.getElementById("stMsgStudent");
+    if(!sel) return;
+    var keep = sel.value, html = "", sts = studentsList();
+    if(!sts.length){
+      sel.innerHTML = '<option value="">— مفيش طلاب —</option>';
+      stMsgRender();
+      return;
+    }
+    sts.forEach(function(s){
+      html += '<option value="'+s.id+'">'+esc(s.name)+'</option>';
+    });
+    sel.innerHTML = html;
+    if(keep && studentById(keep)) sel.value = keep;
+    stMsgRender();
   }
 
   /* ---------- toast ---------- */
@@ -3519,10 +3619,35 @@ nav button svg{width:19px;height:19px}
     var c = ev.target.closest(".chip");
     if(!c) return;
     tpl = c.getAttribute("data-tpl");
-    document.querySelectorAll(".chip").forEach(function(x){ x.classList.toggle("on", x===c); });
+    document.querySelectorAll("#tplChips .chip").forEach(function(x){ x.classList.toggle("on", x===c); });
     renderMsg();
   });
   document.getElementById("msgChild").addEventListener("change", renderMsg);
+
+  /* رسائل الطلاب */
+  document.getElementById("stTplChips").addEventListener("click", function(ev){
+    var c = ev.target.closest(".chip");
+    if(!c) return;
+    stTpl = c.getAttribute("data-sttpl");
+    document.querySelectorAll("#stTplChips .chip").forEach(function(x){ x.classList.toggle("on", x===c); });
+    stMsgRender();
+  });
+  document.getElementById("stMsgStudent").addEventListener("change", stMsgRender);
+  document.getElementById("stCopyBtn").addEventListener("click", function(){
+    var txt = document.getElementById("stMsgText").textContent;
+    function done(){ toast("تم نسخ الرسالة"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });
+    } else {
+      fallbackCopy(txt, done);
+    }
+  });
+  document.getElementById("stWaBtn").addEventListener("click", function(ev){
+    if(!this.getAttribute("href")){
+      ev.preventDefault();
+      toast("مفيش رقم لولي الأمر. اكتبه من تاب إضافة طالب.");
+    }
+  });
 
   document.getElementById("copyBtn").addEventListener("click", function(){
     var txt = document.getElementById("msgText").textContent;
