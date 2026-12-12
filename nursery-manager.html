@@ -126,6 +126,20 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
   font-size:12.5px;color:#7c5a10;line-height:1.6;margin-bottom:12px}
 .examples b{display:block;font-size:13px;margin-bottom:2px;color:#6b4e0d}
 .examples .btn{margin-top:9px}
+
+/* أمثلة قديمة على جهاز سبق فتح النموذج عليه: اختيار مرة واحدة، مش استبدال صامت */
+#sampleBox{position:fixed;inset:0;z-index:9000;background:rgba(11,93,87,.34);
+  display:flex;align-items:center;justify-content:center;padding:18px}
+#sampleBox[hidden]{display:none}
+#sampleBox .scard{width:100%;max-width:430px;background:#fff;border:1px solid var(--line);
+  border-radius:18px;padding:18px 16px;box-shadow:0 18px 40px rgba(11,93,87,.22)}
+#sampleBox h3{margin:0 0 7px;font-size:16px;font-weight:700}
+#sampleBox p{margin:0 0 13px;font-size:13.5px;color:var(--muted);line-height:1.7}
+#sampleBox .srow{display:flex;flex-direction:column;gap:8px}
+#sampleBox button{border:0;border-radius:13px;padding:13px;font-size:15px;font-weight:700;
+  font-family:inherit;cursor:pointer}
+#sampleBox .supdate{background:var(--primary);color:#fff}
+#sampleBox .skeep{background:var(--soft);color:var(--primary-dark);border:1px solid #cfe7e3}
 .kid-actions{display:flex;gap:6px;flex:0 0 auto}
 .icon-btn{border:0;font:inherit;font-size:12px;padding:7px 10px;border-radius:10px;
   background:var(--soft);color:var(--primary-dark);cursor:pointer;font-weight:600}
@@ -531,6 +545,18 @@ footer b{color:#475569}
   </div>
 </div>
 
+<div id="sampleBox" hidden role="dialog" aria-modal="true" aria-labelledby="sampleTitle">
+  <div class="scard">
+    <h3 id="sampleTitle">الأمثلة اللي على الجهاز ده أسماء قديمة</h3>
+    <p>الأمثلة الجديدة بقت أطفال باسم «تجربة 1» لحد «تجربة 10» وأرقام موبايل وهمية واضحة،
+      عشان محدش يفتكرها بيانات ناس حقيقية. تحب نستبدل الأمثلة القديمة؟</p>
+    <div class="srow">
+      <button type="button" class="supdate" id="sampleUpdate">حدّث الأمثلة</button>
+      <button type="button" class="skeep" id="sampleKeep">سيبها زي ما هي</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -541,24 +567,24 @@ footer b{color:#475569}
   var MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
   var DAYS = ["الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","السبت"];
 
+    /* أمثلة العرض: أسماء وأرقام واضح إنها مش حقيقية، عشان محدش يفتكرها بيانات ناس
+     والأطفال دول أمثلة نقدر نمسحها بضغطة. */
   var SEED = [
-    {id:"c01",name:"يوسف محمد",fee:1600,g:"m"},
-    {id:"c02",name:"مريم أحمد",fee:1600,g:"f"},
-    {id:"c03",name:"عمر خالد",fee:1800,g:"m"},
-    {id:"c04",name:"لينا سامي",fee:1500,g:"f"},
-    {id:"c05",name:"حمزة إبراهيم",fee:1700,g:"m"},
-    {id:"c06",name:"نور الدين",fee:1600,g:"m"},
-    {id:"c07",name:"سلمى فتحي",fee:1500,g:"f"},
-    {id:"c08",name:"آدم مصطفى",fee:1900,g:"m"},
-    {id:"c09",name:"هنا وليد",fee:1600,g:"f"},
-    {id:"c10",name:"كريم عادل",fee:1750,g:"m"},
-    {id:"c11",name:"ملك حسن",fee:1500,g:"f"},
-    {id:"c12",name:"زين شريف",fee:1650,g:"m"}
+    {id:"c01",name:"تجربة 1", fee:1600,g:"m"},
+    {id:"c02",name:"تجربة 2", fee:1600,g:"f"},
+    {id:"c03",name:"تجربة 3", fee:1800,g:"m"},
+    {id:"c04",name:"تجربة 4", fee:1500,g:"f"},
+    {id:"c05",name:"تجربة 5", fee:1700,g:"m"},
+    {id:"c06",name:"تجربة 6", fee:1600,g:"m"},
+    {id:"c07",name:"تجربة 7", fee:1500,g:"f"},
+    {id:"c08",name:"تجربة 8", fee:1900,g:"m"},
+    {id:"c09",name:"تجربة 9", fee:1600,g:"f"},
+    {id:"c10",name:"تجربة 10",fee:1750,g:"m"}
   ];
 
-  /* الأرقام للعرض بس، والأطفال دول أمثلة نقدر نمسحها بضغطة */
-  var DEMO_PHONES = {c01:"01001234567", c02:"01112345678", c03:"01223456789"};
-  SEED.forEach(function(ch){ ch.example = true; ch.phone = DEMO_PHONES[ch.id] || ""; });
+  /* أرقام وهمية بالكامل: 010 وبعدها أصفار، 011 وبعدها آحاد، 015 وبعدها خمستات */
+  var DEMO_PHONES = ["01000000000", "01111111111", "01555555555"];
+  SEED.forEach(function(ch, i){ ch.example = true; ch.phone = DEMO_PHONES[i % DEMO_PHONES.length]; });
 
   function two(n){ return (n<10?"0":"") + n; }
   function dayKey(d){ return d.getFullYear()+"-"+two(d.getMonth()+1)+"-"+two(d.getDate()); }
@@ -590,7 +616,7 @@ footer b{color:#475569}
   ];
 
   /* غياب محدد لكل طفل في النموذج التجريبي، عشان أرقام حضر/غاب تبان حقيقية */
-  var SEED_ABSENT = {c02:[2,7], c05:[3], c07:[6], c09:[1], c10:[6], c11:[2], c12:[7]};
+  var SEED_ABSENT = {c02:[2,7], c05:[3], c07:[6], c09:[1], c10:[6]};
 
   function seedState(){
     var today = new Date();
@@ -615,9 +641,9 @@ footer b{color:#475569}
     attToday[SEED[2].id].out = "14:05";
     att[dayKey(today)] = attToday;
     var pay = {};
-    ["c02","c04","c06","c08","c11"].forEach(function(id){ pay[id] = true; });
+    ["c01","c02","c03","c05","c07","c08"].forEach(function(id){ pay[id] = true; });
     /* مبلغين متعدلين الشهر ده في النموذج: خصم لأختين وزيادة مواصلات */
-    var amtMonth = {c04:1200, c08:2050};
+    var amtMonth = {c04:1200, c08:2000};
     var amt = {}; amt[monthKey(today)] = amtMonth;
     return {
       children: SEED.slice(),
@@ -1225,6 +1251,7 @@ footer b{color:#475569}
     document.getElementById("kidsCount").textContent = state.children.length ? "(" + state.children.length + ")" : "";
     var hasExamples = state.children.some(function(ch){ return ch.example; });
     document.getElementById("examplesBox").hidden = !hasExamples;
+    syncSampleBox();
   }
 
   /* ---------- شيت إضافة / تعديل طفل ---------- */
@@ -1318,6 +1345,40 @@ footer b{color:#475569}
     toast("اتمسحت الأمثلة، ابدأ تضيف أطفالك");
   }
   function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); renderStaff(); renderRep(); }
+
+  /* ---------- أمثلة قديمة على جهاز سبق فتح النموذج عليه ----------
+     مفيش استبدال صامت: لو كل الأطفال اللي في المخزن أمثلة من النسخة القديمة،
+     ولسه محدش جاوب على السؤال على الجهاز ده، بنسأل مرة واحدة. */
+  var SAMPLE_KEY = "nursery-demo-v2:sample";
+  function isNewSampleName(name){ return /^تجربة\s/.test(String(name || "")); }
+  function oldExamplesOnly(){
+    var kids = state.children || [];
+    if(!kids.length) return false;
+    for(var i=0;i<kids.length;i++){
+      if(!kids[i].example) return false;          /* فيه أطفال المستخدم نفسه — منلمسش حاجة */
+      if(isNewSampleName(kids[i].name)) return false; /* الأمثلة الجديدة خلاص */
+    }
+    return true;
+  }
+  function sampleChoice(){
+    try{ return localStorage.getItem(SAMPLE_KEY) || ""; }catch(e){ return ""; }
+  }
+  function markSampleChoice(v){
+    try{ localStorage.setItem(SAMPLE_KEY, v); }catch(e){}
+  }
+  function syncSampleBox(){
+    var box = document.getElementById("sampleBox");
+    if(!box) return;
+    box.hidden = !(oldExamplesOnly() && !sampleChoice());
+  }
+  function refreshSamples(){
+    markSampleChoice("updated");
+    state = seedState();
+    save();
+    fillChildSelect();
+    renderAll();
+    toast("اتحدثت الأمثلة");
+  }
 
   /* ---------- الرسائل ---------- */
   var tpl = "absent";
@@ -1962,6 +2023,12 @@ footer b{color:#475569}
   document.getElementById("addChildBtn").addEventListener("click", function(){ openSheet(null); });
   document.getElementById("addFromAtt").addEventListener("click", function(){ openSheet(null); });
   document.getElementById("clearExamplesBtn").addEventListener("click", clearExamples);
+  document.getElementById("sampleUpdate").addEventListener("click", refreshSamples);
+  document.getElementById("sampleKeep").addEventListener("click", function(){
+    markSampleChoice("kept");
+    syncSampleBox();
+    toast("تمام، سيبنا الأمثلة زي ما هي");
+  });
   document.getElementById("sheetCancel").addEventListener("click", closeSheet);
   document.getElementById("sheetBack").addEventListener("click", closeSheet);
   document.getElementById("sheetSave").addEventListener("click", saveSheet);
