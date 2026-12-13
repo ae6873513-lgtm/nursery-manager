@@ -205,10 +205,10 @@ section[hidden]{display:none}
 .bulk-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bulk-lbl{flex:1 1 7.5em;min-width:0;font-size:13.5px;font-weight:700;line-height:1.3}
 .bulk-lbl span{display:block;font-size:11.5px;font-weight:400;color:var(--muted);margin-top:1px}
-.bulk-time{width:6.6em;flex:0 0 auto;font:inherit;font-size:14px;padding:8px 6px;border-radius:11px;
+.bulk-time{min-width:108px;flex:0 0 auto;font:inherit;font-size:14px;padding:8px 6px;border-radius:11px;
   border:1px solid var(--line);background:#fff;color:var(--ink);text-align:center}
 .bulk-time:focus{outline:2px solid var(--primary);outline-offset:1px}
-@media (max-width:389px){
+@media (max-width:480px){
   .bulk-lbl{flex:1 1 100%}
   .bulk-row .btn{flex:1 1 auto;min-height:38px}
 }
