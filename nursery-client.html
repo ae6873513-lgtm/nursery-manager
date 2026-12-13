@@ -212,6 +212,13 @@ section[hidden]{display:none}
   .bulk-lbl{flex:1 1 100%}
   .bulk-row .btn{flex:1 1 auto;min-height:38px}
 }
+/* على الموبايل الزراير تنزل سطر لوحدها، والاسم ياخد عرضه */
+@media (max-width:430px){
+  #attList .row.stack .rtop{flex-wrap:wrap;row-gap:8px}
+  #attList .row.stack .rtop .rmain{min-width:9em}
+  #attList .row.stack .rtop .btn{flex:1 1 auto;min-height:36px}
+  #attList .row.stack .rtop .pill{margin-inline-start:0}
+}
 
 /* تقسيم المبلغ: تسجيل / زي / مصاريف دراسية */
 .split3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
