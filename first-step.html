@@ -175,6 +175,12 @@ section[hidden]{display:none}
   .bulk-lbl{flex:1 1 100%}
   .bulk-row .btn{flex:1 1 auto;min-height:38px}
 }
+/* حضور الطلاب بنفس شكل حضور الأطفال */
+@media (max-width:389px){
+  #stAttList .row.stack .rtop{flex-wrap:wrap;row-gap:8px}
+  #stAttList .row.stack .rtop .rmain{min-width:10em}
+  #stAttList .row.stack .rtop .btn{flex:1 1 auto;min-height:38px}
+}
 .pill.due{background:var(--amber-soft);color:var(--amber)}
 
 /* تقسيم المبلغ: تسجيل / زي / مصاريف دراسية */
@@ -660,6 +666,33 @@ nav button svg{width:19px;height:19px}
     <p class="hint">الملف فيه حضور الأطفال والعاملين والفواتير والمصروفات بتاعة الشهر كله، وبيتفتح على الكمبيوتر أو الموبايل عادي.</p>
     <p class="hint">البرنامج بيمشي بالشهر: أول يوم في الشهر الجديد الحضور والفواتير والمصروفات بيبدأوا فاضيين لوحدهم، وبيانات الشهر اللي فات بتفضل محفوظة جوه البرنامج. نزّل ملف كل شهر آخر الشهر واحفظه عندك، ولو نزّلته في نص الشهر نزّله تاني آخر الشهر عشان يبقى كامل.</p>
   </section>
+  <!-- الطلاب: تاب الحضور -->
+  <section id="tab-st-att" hidden>
+    <div class="stats">
+      <div class="stat ok"><span class="n" id="stAIn">0</span><span class="l">حاضرين</span></div>
+      <div class="stat"><span class="n" id="stAOut">0</span><span class="l">انصرفوا</span></div>
+      <div class="stat warn"><span class="n" id="stAAbs">0</span><span class="l">لسه مجوش</span></div>
+    </div>
+    <div class="bulk">
+      <div class="bulk-row">
+        <div class="bulk-lbl">حضور الكل<span>لكل طالب لسه ما اتسجلش حضور النهاردة</span></div>
+        <input class="bulk-time" id="stBulkInTime" type="time" aria-label="وقت حضور الكل">
+        <button class="btn sm" id="stBulkInBtn" type="button">حضور الكل</button>
+      </div>
+      <div class="bulk-row">
+        <div class="bulk-lbl">انصراف الكل<span>لكل طالب حاضر ولسه ما خرجش</span></div>
+        <input class="bulk-time" id="stBulkOutTime" type="time" aria-label="وقت انصراف الكل">
+        <button class="btn sm ghost" id="stBulkOutBtn" type="button">انصراف الكل</button>
+      </div>
+    </div>
+    <p class="hint" id="stMonthOpenLine" style="margin:0 2px 10px"></p>
+    <div class="headrow">
+      <div class="sect-title">طلاب النهاردة <span id="stACount"></span></div>
+      <button class="btn sm ghost" id="stAddFromAtt">+ إضافة طالب</button>
+    </div>
+    <div class="list" id="stAttList"></div>
+  </section>
+
   <!-- الطلاب: تاب ١ — قايمة الطلاب -->
   <section id="tab-st-list" hidden>
     <div class="stats two">
@@ -821,6 +854,10 @@ nav button svg{width:19px;height:19px}
   <button class="on" data-stab="list" aria-label="الطلاب">
     <svg viewBox="0 0 24 24"><path d="M9 12.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/><path d="M2.5 20c0-3.3 3-5.5 6.5-5.5s6.5 2.2 6.5 5.5"/><path d="M17 6.5a2.6 2.6 0 110 5.2"/><path d="M18 14.6c2.1.5 3.5 2.2 3.5 4.4"/></svg>
     الطلاب
+  </button>
+  <button data-stab="att" aria-label="الحضور">
+    <svg viewBox="0 0 24 24"><path d="M4 5.5h16v14H4z"/><path d="M8 3.5v4M16 3.5v4M4 10h16"/><path d="M9 14.5l2 2 4-4"/></svg>
+    الحضور
   </button>
   <button data-stab="add" aria-label="إضافة طالب">
     <svg viewBox="0 0 24 24"><path d="M12 12.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z"/><path d="M5 20c0-3.3 3.1-5.5 7-5.5s7 2.2 7 5.5"/><path d="M19 5.5h4M21 3.5v4"/></svg>
@@ -1228,7 +1265,7 @@ nav button svg{width:19px;height:19px}
 
   function emptyState(){
     return {children:[], att:{}, pay:{}, exp:{}, amt:{}, split:{}, staff:[], staffAtt:{},
-            students:[], sPay:{}, exams:{}, sWeek:{}, sMonth:{}};
+            students:[], sPay:{}, sAtt:{}, exams:{}, sWeek:{}, sMonth:{}};
   }
 
   /* بيقرا من مخزن الحضانة الحالية بس */
@@ -1257,6 +1294,7 @@ nav button svg{width:19px;height:19px}
             p.fee = Number(p.fee) || 0;
           });
           if(!s.sPay || typeof s.sPay !== "object" || Object.prototype.toString.call(s.sPay) === "[object Array]") s.sPay = {};
+          if(!s.sAtt || typeof s.sAtt !== "object" || Object.prototype.toString.call(s.sAtt) === "[object Array]") s.sAtt = {};
           ["exams","sWeek","sMonth"].forEach(function(k){
             if(!s[k] || typeof s[k] !== "object" || Object.prototype.toString.call(s[k]) === "[object Array]") s[k] = {};
           });
@@ -2261,7 +2299,7 @@ nav button svg{width:19px;height:19px}
     var sub = document.querySelector(".brand-txt span");
     if(sub) sub.textContent = (SECTION === "students") ? "لوحة الطلاب والامتحانات" : "لوحة إدارة الحضانة";
   }
-  var ST_TABS = {list:"tab-st-list", add:"tab-st-add", fee:"tab-st-fee", exam:"tab-st-exam", msg:"tab-st-msg"};
+  var ST_TABS = {list:"tab-st-list", att:"tab-st-att", add:"tab-st-add", fee:"tab-st-fee", exam:"tab-st-exam", msg:"tab-st-msg"};
   var currentStTab = "list";
 
   function hideAllTabs(){
@@ -2274,7 +2312,7 @@ nav button svg{width:19px;height:19px}
       if(el) el.hidden = true;
     });
   }
-  /* قسم الطلاب بخمس تابات: الطلاب / إضافة طالب / الفواتير / الامتحان / رسائل */
+  /* قسم الطلاب بست تابات: الطلاب / الحضور / إضافة طالب / الفواتير / الامتحان / رسائل */
   function showStudentTab(name){
     if(!ST_TABS[name]) name = "list";
     currentStTab = name;
@@ -2290,6 +2328,7 @@ nav button svg{width:19px;height:19px}
       b.classList.toggle("on", b.getAttribute("data-stab") === name);
     });
     if(name === "list") renderStudentList();
+    if(name === "att") renderStudentAtt();
     if(name === "fee") renderStudentFees();
     if(name === "exam") renderStudentExam();
     if(name === "msg") fillStudentSelect();
@@ -2528,6 +2567,141 @@ nav button svg{width:19px;height:19px}
       mp.className = "pill " + (un ? "due" : "paid");
     }
     paintStudentStats();
+  }
+
+  /* ---------- حضور الطلاب ----------
+     زي حضور أطفال الحضانة بالظبط: لكل طالب تسجيل حضور وتسجيل خروج بوقته،
+     وزرار «حضور الكل» و«انصراف الكل» بوقت واحد، و«تراجع» لكل طالب لوحده.
+     السجل بيتحفظ لكل يوم لوحده { "YYYY-MM-DD": { studentId: {in, out} } }
+     عشان تاريخ الشهر يفضل موجود. */
+  function sAttStore(){
+    if(!state.sAtt || typeof state.sAtt !== "object" || Object.prototype.toString.call(state.sAtt) === "[object Array]") state.sAtt = {};
+    return state.sAtt;
+  }
+  function sTodayAtt(){
+    var st = sAttStore();
+    if(!st[TK] || typeof st[TK] !== "object") st[TK] = {};
+    return st[TK];
+  }
+  function sDayOpen(day){
+    if(!day || typeof day !== "object") return false;
+    var k, open = false;
+    for(k in day){ if(day[k] && day[k].in){ open = true; break; } }
+    return open;
+  }
+  function sMonthOpenDays(){
+    var n = 0, st = sAttStore();
+    Object.keys(st).forEach(function(dk){
+      if(dk.slice(0,7) !== MK || dk > TK) return;
+      if(sDayOpen(st[dk])) n++;
+    });
+    return n;
+  }
+  function sMonthStats(sid){
+    var s = {present:0, absent:0, open:0}, st = sAttStore();
+    Object.keys(st).forEach(function(dk){
+      if(dk.slice(0,7) !== MK || dk > TK) return;
+      var day = st[dk];
+      if(!sDayOpen(day)) return;
+      s.open++;
+      var rec = day[sid];
+      if(rec && rec.in) s.present++;
+      else if(dk !== TK) s.absent++;
+    });
+    return s;
+  }
+  function sMonthLine(sid){
+    var s = sMonthStats(sid);
+    if(!s.present && !s.absent) return '<div class="att-sum">مفيش أيام مسجلة الشهر ده</div>';
+    return '<div class="att-sum">'
+      + '<span><span class="p"><b>حضر ' + daysText(s.present) + '</b></span>'
+      + '<span class="dot">·</span>'
+      + '<span class="a"><b>غاب ' + daysText(s.absent) + '</b></span></span>'
+      + '<span>من ' + daysText(s.open) + '</span>'
+      + '</div>';
+  }
+  function renderStudentAtt(){
+    var list = document.getElementById("stAttList");
+    if(!list) return;
+    var sts = studentsList(), att = sTodayAtt(), html = "";
+    var nIn = 0, nOut = 0, nAbs = 0;
+    sts.forEach(function(s){
+      var rec = att[s.id] || {}, st, pill, sub, btn;
+      if(!rec.in){
+        st = "abs"; nAbs++;
+        pill = '<span class="pill abs">لسه مجاش</span>';
+        sub = "لسه ما سجلش حضور النهاردة";
+      } else if(rec.out){
+        st = "out"; nOut++;
+        pill = '<span class="pill out">انصرف ' + rec.out + '</span>';
+        sub = "دخل " + rec.in + " · خرج " + rec.out;
+      } else {
+        st = "in"; nIn++;
+        pill = '<span class="pill in">حضر ' + rec.in + '</span>';
+        sub = "دخل " + rec.in + " · لسه موجود";
+      }
+      if(st === "abs") btn = '<button class="btn" data-satt="in" data-id="' + s.id + '">تسجيل حضور</button>';
+      else if(st === "in") btn = '<button class="btn ghost" data-satt="out" data-id="' + s.id + '">تسجيل خروج</button>';
+      else btn = '<button class="btn muted sm" data-satt="undo" data-id="' + s.id + '">تراجع</button>';
+      html += '<div class="row stack"><div class="rtop">'
+        + '<div class="avatar">' + esc(initials(s.name)) + '</div>'
+        + '<div class="rmain"><div class="rname">' + esc(s.name) + '</div><div class="rsub">' + sub + '</div></div>'
+        + pill + btn + '</div>' + sMonthLine(s.id) + '</div>';
+    });
+    if(!sts.length){
+      html = '<div class="empty">مفيش طلاب مسجلين لسه.<br>ضيف أول طالب من تاب «إضافة طالب» بالاسم والمبلغ الشهري، وبعدها الحضور هيشتغل عليه.'
+        + '<div><button class="btn" data-sact="add">+ إضافة طالب</button></div></div>';
+    }
+    list.innerHTML = html;
+    var a = document.getElementById("stAIn"); if(a) a.textContent = nIn;
+    var b = document.getElementById("stAOut"); if(b) b.textContent = nOut;
+    var c = document.getElementById("stAAbs"); if(c) c.textContent = nAbs;
+    var d = document.getElementById("stACount");
+    if(d) d.textContent = sts.length ? "(" + sts.length + " طالب)" : "";
+    var e = document.getElementById("stMonthOpenLine");
+    if(e) e.textContent = "أيام الحضور الشهر ده: " + daysText(sMonthOpenDays());
+    ensureStBulkTimes();
+  }
+
+  /* ---------- حضور الطلاب: حضور الكل / انصراف الكل ----------
+     بيسجل نفس الوقت لكل الطلاب المستحقين مرة واحدة،
+     واللي مسجل قبل كده ما بيتغيرش. */
+  var stBulkTouch = {in:false, out:false};
+  function ensureStBulkTimes(){
+    var i = document.getElementById("stBulkInTime"), o = document.getElementById("stBulkOutTime");
+    if(i && !stBulkTouch.in) i.value = nowHM();
+    if(o && !stBulkTouch.out) o.value = nowHM();
+  }
+  function stBulkApply(kind){
+    var att = sTodayAtt(), sts = studentsList();
+    if(!sts.length){ toast("مفيش طلاب مسجلين لسه"); return; }
+    var inp = document.getElementById(kind === "in" ? "stBulkInTime" : "stBulkOutTime");
+    var hm = String((inp && inp.value) || "").trim();
+    if(!/^\d{1,2}:\d{2}$/.test(hm)){ toast("اكتب الوقت الأول"); if(inp) inp.focus(); return; }
+    var parts = hm.split(":");
+    hm = two(Number(parts[0])) + ":" + parts[1];
+    var pending = sts.filter(function(s){
+      var rec = att[s.id] || {};
+      return kind === "in" ? !rec.in : (!!rec.in && !rec.out);
+    });
+    if(!pending.length){
+      toast(kind === "in" ? "كل الطلاب مسجلين حضور النهاردة" : "مفيش طلاب حاضرين مستنيين انصراف");
+      return;
+    }
+    var msg = kind === "in"
+      ? "هيتسجل حضور " + pending.length + " طالب الساعة " + hm + "، والطلاب اللي مسجلين قبل كده ما هيتغيروش. نكمل؟"
+      : "هيتسجل انصراف " + pending.length + " طالب الساعة " + hm + "، والطلاب اللي خرجوا قبل كده ما هيتغيروش. نكمل؟";
+    if(!window.confirm(msg)) return;
+    pending.forEach(function(s){
+      if(kind === "in") att[s.id] = {in: hm, out: null};
+      else att[s.id].out = hm;
+    });
+    stBulkTouch[kind] = true;
+    save();
+    renderStudentAtt();
+    toast(kind === "in"
+      ? "تم تسجيل حضور " + pending.length + " طالب الساعة " + hm
+      : "تم تسجيل انصراف " + pending.length + " طالب الساعة " + hm);
   }
 
   /* تاب ٣: فواتير الطلاب */
@@ -2783,6 +2957,11 @@ nav button svg{width:19px;height:19px}
         if(state.sPay[k] && typeof state.sPay[k] === "object") delete state.sPay[k][id];
       });
     }
+    if(state.sAtt && typeof state.sAtt === "object"){
+      Object.keys(state.sAtt).forEach(function(k){
+        if(state.sAtt[k] && typeof state.sAtt[k] === "object") delete state.sAtt[k][id];
+      });
+    }
     delRecs(id);
     save();
     renderStudentList();
@@ -2872,6 +3051,41 @@ nav button svg{width:19px;height:19px}
       renderStudentList();
     });
 
+    /* حضور الطلاب: تسجيل حضور وخروج وتراجع */
+    document.addEventListener("click", function(ev){
+      var b = ev.target.closest("[data-satt]");
+      if(!b) return;
+      var id = b.getAttribute("data-id"), act = b.getAttribute("data-satt");
+      var s = id ? studentById(id) : null;
+      if(!s) return;
+      var att = sTodayAtt();
+      if(act === "in"){
+        att[id] = {in: nowHM(), out: null};
+        toast("تم تسجيل حضور " + s.name);
+      } else if(act === "out"){
+        if(!att[id]) att[id] = {in: nowHM(), out: null};
+        att[id].out = nowHM();
+        toast("تم تسجيل خروج " + s.name);
+      } else if(act === "undo"){
+        delete att[id];
+        toast("تم إلغاء تسجيل اليوم");
+      } else {
+        return;
+      }
+      save();
+      renderStudentAtt();
+    });
+    document.getElementById("stBulkInBtn").addEventListener("click", function(){ stBulkApply("in"); });
+    document.getElementById("stBulkOutBtn").addEventListener("click", function(){ stBulkApply("out"); });
+    ["stBulkInTime","stBulkOutTime"].forEach(function(id){
+      var el = document.getElementById(id);
+      if(!el) return;
+      var k = id === "stBulkInTime" ? "in" : "out";
+      el.addEventListener("input", function(){ stBulkTouch[k] = true; });
+      el.addEventListener("change", function(){ stBulkTouch[k] = true; });
+    });
+    document.getElementById("stAddFromAtt").addEventListener("click", function(){ openStudentForm(null); });
+
     /* الدرجات بتتحفظ وانت بتكتب، والتقدير بيتحدث في نفس المكان */
     document.addEventListener("input", function(ev){
       var el = ev.target;
@@ -2909,7 +3123,7 @@ nav button svg{width:19px;height:19px}
   })();
 
   function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); renderStaff(); renderRep(); renderExams();
-                     renderStudentList(); renderStudentFees(); renderStudentExam(); }
+                     renderStudentList(); renderStudentAtt(); renderStudentFees(); renderStudentExam(); }
 
   /* ---------- الرسائل ---------- */
   var tpl = "absent";
@@ -3855,6 +4069,22 @@ nav button svg{width:19px;height:19px}
       if(!s.sPay[k] || typeof s.sPay[k] !== "object"){ delete s.sPay[k]; return; }
       Object.keys(s.sPay[k]).forEach(function(id){ if(!s.sPay[k][id]) delete s.sPay[k][id]; });
       if(!Object.keys(s.sPay[k]).length) delete s.sPay[k];
+    });
+    /* حضور الطلاب: { "YYYY-MM-DD": { studentId: {in, out} } } */
+    if(!s.sAtt || typeof s.sAtt !== "object" || Object.prototype.toString.call(s.sAtt) === "[object Array]") s.sAtt = {};
+    Object.keys(s.sAtt).forEach(function(dk){
+      var day = s.sAtt[dk];
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dk) || !day || typeof day !== "object" || Object.prototype.toString.call(day) === "[object Array]"){
+        delete s.sAtt[dk]; return;
+      }
+      Object.keys(day).forEach(function(id){
+        var r = day[id];
+        var inV = (r && typeof r === "object") ? String(r.in == null ? "" : r.in).trim() : "";
+        if(!/^\d{1,2}:\d{2}$/.test(inV)){ delete day[id]; return; }
+        var outV = (r && typeof r === "object") ? String(r.out == null ? "" : r.out).trim() : "";
+        day[id] = {in: inV, out: /^\d{1,2}:\d{2}$/.test(outV) ? outV : null};
+      });
+      if(!Object.keys(day).length) delete s.sAtt[dk];
     });
     ["exams","sWeek","sMonth"].forEach(function(name){
       var src = s[name], clean = {};
