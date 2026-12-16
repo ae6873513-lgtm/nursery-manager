@@ -262,6 +262,37 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
 .pill.needg{background:var(--amber-soft);color:var(--amber);border:0;font:inherit;font-size:11px;
   padding:3px 8px;border-radius:999px;font-weight:600;cursor:pointer;white-space:nowrap}
 .staff-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+/* ---------- حضور وانصراف العاملين بالتوقيت + ساعات الشهر ---------- */
+.time-row{display:flex;align-items:flex-end;gap:8px;margin-top:9px;flex-wrap:wrap}
+.time-row .tf{flex:1 1 96px;min-width:0}
+.time-row .tf span{display:block;font-size:11.5px;color:var(--muted);margin:0 2px 4px}
+.time-row .tf input{width:100%;font:inherit;font-size:15px;font-weight:600;padding:8px 9px;
+  border-radius:11px;border:1px solid var(--line);background:#fbfdfc;color:var(--ink);
+  text-align:center;font-variant-numeric:tabular-nums}
+.time-row .tf input:focus{outline:2px solid var(--primary);outline-offset:1px;background:#fff}
+.time-row .tres{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--primary-dark);
+  background:var(--soft);border-radius:11px;padding:9px 10px;white-space:nowrap;line-height:1.2}
+.time-row .tres.zero{background:var(--grey-soft);color:var(--grey);font-weight:600}
+.hours-line{margin-top:8px;display:flex;justify-content:space-between;align-items:center;gap:8px;
+  font-size:12px;color:var(--muted);line-height:1.4}
+.hours-line b{color:var(--primary-dark);font-weight:700}
+#tsheet{position:fixed;inset:0;z-index:60;display:none}
+#tsheet.on{display:block}
+#tsheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
+#tsheet .panel{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  max-height:92vh;overflow:auto;max-width:640px;margin:0 auto}
+#tsheet h3{margin:0 0 4px;font-size:16px}
+#tsheet .sub{font-size:12.5px;color:var(--muted);margin:0 2px 12px;line-height:1.7}
+#tsheet .sheet-actions{display:flex;gap:8px;margin-top:12px}
+#tsheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+.tlog{display:flex;flex-direction:column;gap:6px}
+.tlog .trow{display:flex;gap:8px;align-items:center;background:#fbfdfc;border:1px solid var(--line);
+  border-radius:11px;padding:8px 10px;font-size:12.5px}
+.tlog .trow .td{flex:1 1 auto;min-width:0;font-weight:600}
+.tlog .trow .tt{color:var(--muted);font-variant-numeric:tabular-nums;direction:ltr;white-space:nowrap}
+.tlog .trow .th{font-weight:700;color:var(--primary-dark);white-space:nowrap}
+.tlog .trow.tot{background:var(--soft);border-color:#cfe7e3}
 
 /* ---------- شيت العاملين ---------- */
 #psheet{position:fixed;inset:0;z-index:60;display:none}
@@ -641,7 +672,7 @@ nav button svg{width:19px;height:19px}
       <div class="sect-title">العاملين النهاردة <span id="staffCount"></span></div>
       <button class="btn" id="addStaffBtn">+ إضافة عامل</button>
     </div>
-    <p class="hint" id="staffHint">سجّل حضور وغياب العاملين كل يوم. الغياب والأجازة بيتحسبوا في ملخص الشهر لكل عامل.</p>
+    <p class="hint" id="staffHint">سجّل حضور وغياب العاملين كل يوم مع وقت الجه ووقت المشي، والبرنامج بيحسب ساعات الشغل لكل عامل في اليوم وفي الشهر. الغياب والأجازة بيتحسبوا في ملخص الشهر.</p>
     <div class="list" id="staffList"></div>
   </section>
 
@@ -1057,6 +1088,18 @@ nav button svg{width:19px;height:19px}
   </div>
 </div>
 
+<div id="tsheet" aria-hidden="true">
+  <div class="back" id="tsheetBack"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="tsheetTitle">
+    <h3 id="tsheetTitle">سجل العامل</h3>
+    <p class="sub" id="tsheetSub">—</p>
+    <div class="tlog" id="tsheetBody"></div>
+    <div class="sheet-actions">
+      <button class="btn muted" id="tsheetClose" type="button">إغلاق</button>
+    </div>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script>
@@ -1263,8 +1306,37 @@ nav button svg{width:19px;height:19px}
     return out;
   }
 
+  /* وقت حضور وانصراف العاملين: { "YYYY-MM-DD": { staffId: {in:"HH:MM", out:"HH:MM"} } } */
+  function hhmm(v){
+    var m = /^([0-9]{1,2}):([0-9]{2})$/.exec(String(v == null ? "" : v).trim());
+    if(!m) return "";
+    var h = Number(m[1]), mi = Number(m[2]);
+    if(!(h >= 0 && h <= 23) || !(mi >= 0 && mi <= 59)) return "";
+    return two(h) + ":" + two(mi);
+  }
+  function normStaffTime(o){
+    var out = {};
+    if(!o || typeof o !== "object") return out;
+    Object.keys(o).forEach(function(dk){
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dk)) return;
+      var day = o[dk];
+      if(!day || typeof day !== "object") return;
+      var clean = {};
+      Object.keys(day).forEach(function(pid){
+        var r = day[pid];
+        if(!r || typeof r !== "object") return;
+        var a = hhmm(r["in"]), b = hhmm(r.out);
+        if(!a && !b) return;
+        clean[pid] = {in: a, out: b};
+      });
+      if(Object.keys(clean).length) out[dk] = clean;
+    });
+    return out;
+  }
+
   function emptyState(){
     return {children:[], att:{}, pay:{}, exp:{}, amt:{}, split:{}, staff:[], staffAtt:{},
+            staffTime:{},
             students:[], sPay:{}, sAtt:{}, exams:{}, sWeek:{}, sMonth:{}};
   }
 
@@ -1287,6 +1359,7 @@ nav button svg{width:19px;height:19px}
             if(typeof p.phone !== "string") p.phone = "";
           });
           if(!s.staffAtt || typeof s.staffAtt !== "object") s.staffAtt = {};
+          s.staffTime = normStaffTime(s.staffTime);
           if(Object.prototype.toString.call(s.students) !== "[object Array]") s.students = [];
           s.students = s.students.filter(function(p){ return p && typeof p === "object" && p.id; });
           s.students.forEach(function(p){
@@ -1942,6 +2015,51 @@ nav button svg{width:19px;height:19px}
     for(var i=0;i<arr.length;i++) if(arr[i].id === id) return arr[i];
     return null;
   }
+  function staffTimeDay(dk){
+    if(!state.staffTime || typeof state.staffTime !== "object") state.staffTime = {};
+    if(!state.staffTime[dk] || typeof state.staffTime[dk] !== "object") state.staffTime[dk] = {};
+    return state.staffTime[dk];
+  }
+  function staffTimeRec(dk, id){
+    var t = state.staffTime || {};
+    var day = t[dk];
+    var r = day ? day[id] : null;
+    return (r && typeof r === "object") ? r : null;
+  }
+  /* عدد الساعات بين الجه والمشي. اليوم الناقص (جه من غير مشي) بيساوي صفر ومش بيكسر المجموع. */
+  function staffDayHours(dk, id){
+    var r = staffTimeRec(dk, id);
+    if(!r) return 0;
+    var a = hhmm(r["in"]), b = hhmm(r.out);
+    if(!a || !b) return 0;
+    var am = Number(a.slice(0,2)) * 60 + Number(a.slice(3));
+    var bm = Number(b.slice(0,2)) * 60 + Number(b.slice(3));
+    if(bm <= am) return 0;
+    return (bm - am) / 60;
+  }
+  function hoursText(h){
+    var tot = Math.round((Number(h) || 0) * 60);
+    if(tot <= 0) return "0 س";
+    var hh = Math.floor(tot / 60), mm = tot % 60;
+    return hh + (mm ? (" س " + two(mm) + " د") : " س");
+  }
+  function staffMonthHours(id){
+    var tot = 0;
+    Object.keys(state.staffTime || {}).forEach(function(dk){
+      if(dk.slice(0,7) !== MK || dk > TK) return;
+      tot += staffDayHours(dk, id);
+    });
+    return tot;
+  }
+  function staffMonthTimeDays(id){
+    var n = 0;
+    Object.keys(state.staffTime || {}).forEach(function(dk){
+      if(dk.slice(0,7) !== MK || dk > TK) return;
+      var r = staffTimeRec(dk, id);
+      if(r && hhmm(r["in"]) && hhmm(r.out)) n++;
+    });
+    return n;
+  }
   function staffMonthStats(id){
     var s = {present:0, absent:0, leave:0};
     Object.keys(state.staffAtt || {}).forEach(function(dk){
@@ -1977,8 +2095,14 @@ nav button svg{width:19px;height:19px}
                : st === "leave" ? '<span class="pill adj">أجازة</span>'
                : '<span class="pill out">لسه متسجلش</span>';
       var sub = (p.role ? esc(p.role) : "عامل") + (p.phone ? " · " + esc(p.phone) : "");
+      var tRec = staffTimeRec(TK, p.id) || {};
+      var tIn = hhmm(tRec["in"]), tOut = hhmm(tRec.out);
+      var todayH = staffDayHours(TK, p.id);
+      var mH = staffMonthHours(p.id), mD = staffMonthTimeDays(p.id);
+      var tRes = (tIn && tOut) ? (todayH > 0 ? hoursText(todayH) : "راجع الوقت") : (tIn ? "لسه مامشيش" : "بدون وقت");
       var btns = "";
       if(st !== "present") btns += '<button class="btn sm" data-pact="present" data-id="'+p.id+'">حاضر</button>';
+      if(st === "present" && !tOut) btns += '<button class="btn sm line" data-pact="out" data-id="'+p.id+'">سجّل الانصراف</button>';
       if(st !== "absent") btns += '<button class="btn sm ghost" data-pact="absent" data-id="'+p.id+'">غايب</button>';
       if(st !== "leave") btns += '<button class="btn sm ghost" data-pact="leave" data-id="'+p.id+'">أجازة</button>';
       if(st) btns += '<button class="btn sm muted" data-pact="clear" data-id="'+p.id+'">تراجع</button>';
@@ -1991,6 +2115,16 @@ nav button svg{width:19px;height:19px}
         + '<button class="icon-btn del" data-pact="del" data-id="'+p.id+'">حذف</button>'
         + '</div></div>'
         + '<div class="staff-btns">'+btns+'</div>'
+        + '<div class="time-row">'
+        +   '<label class="tf"><span>جه الساعة</span><input type="time" inputmode="numeric" '
+        +     'data-stime="in" data-id="'+p.id+'" value="'+tIn+'" aria-label="ساعة حضور '+esc(p.name)+'"></label>'
+        +   '<label class="tf"><span>مشي الساعة</span><input type="time" inputmode="numeric" '
+        +     'data-stime="out" data-id="'+p.id+'" value="'+tOut+'" aria-label="ساعة انصراف '+esc(p.name)+'"></label>'
+        +   '<span class="tres'+(tIn && tOut ? "" : " zero")+'">'+tRes+'</span>'
+        + '</div>'
+        + '<div class="hours-line"><span>ساعات الشهر: <b>'+hoursText(mH)+'</b>'
+        +   (mD ? ' في ' + mD + ' يوم' : '') + '</span>'
+        +   '<button class="icon-btn" data-pact="log" data-id="'+p.id+'">سجل الشهر</button></div>'
         + staffMonthLine(p.id) + '</div>';
     });
     if(!staffList().length){
@@ -2048,16 +2182,95 @@ nav button svg{width:19px;height:19px}
     if(!window.confirm("هتحذف " + p.name + " من قايمة العاملين ومن سجل الحضور. نكمل؟")) return;
     state.staff = staffList().filter(function(x){ return x.id !== id; });
     Object.keys(state.staffAtt || {}).forEach(function(dk){ delete state.staffAtt[dk][id]; });
+    Object.keys(state.staffTime || {}).forEach(function(dk){ delete state.staffTime[dk][id]; });
     save();
     renderStaff();
     toast("تم حذف " + p.name);
   }
   function setStaffStatus(id, st){
     var rec = staffToday();
-    if(st === "clear") delete rec[id];
-    else rec[id] = st;
+    var times = staffTimeDay(TK);
+    if(st === "clear"){ delete rec[id]; delete times[id]; }
+    else if(st === "absent" || st === "leave"){ rec[id] = st; delete times[id]; }
+    else {
+      rec[id] = "present";
+      if(!times[id] || typeof times[id] !== "object") times[id] = {in: "", out: ""};
+      if(!hhmm(times[id]["in"])) times[id]["in"] = nowHM();
+    }
     save();
     renderStaff();
+  }
+  /* سجّل الانصراف دلوقتي: بيسجل ساعة المشي ويحسب الساعات */
+  function setStaffOut(id){
+    var p = staffById(id);
+    var rec = staffToday();
+    var times = staffTimeDay(TK);
+    rec[id] = "present";
+    if(!times[id] || typeof times[id] !== "object") times[id] = {in: "", out: ""};
+    if(!hhmm(times[id]["in"])) times[id]["in"] = nowHM();
+    times[id].out = nowHM();
+    save();
+    renderStaff();
+    toast("تم تسجيل انصراف " + (p ? p.name : "العامل") + " الساعة " + nowHM());
+  }
+  /* تعديل وقت الجه أو المشي بإيد المديرة */
+  function setStaffTime(id, which, val){
+    var v = hhmm(val);
+    var times = staffTimeDay(TK);
+    if(!v){
+      if(times[id]){
+        delete times[id][which];
+        if(!times[id]["in"] && !times[id].out) delete times[id];
+      }
+      save();
+      renderStaff();
+      return;
+    }
+    if(!times[id] || typeof times[id] !== "object") times[id] = {in: "", out: ""};
+    times[id][which] = v;
+    var rec = staffToday();
+    if(rec[id] !== "present") rec[id] = "present";
+    save();
+    renderStaff();
+  }
+  /* سجل العامل يوم بيوم في الشهر ده */
+  var tsheet = document.getElementById("tsheet");
+  function closeStaffLog(){
+    if(!tsheet) return;
+    tsheet.classList.remove("on");
+    tsheet.setAttribute("aria-hidden", "true");
+  }
+  function openStaffLog(id){
+    var p = staffById(id);
+    if(!p || !tsheet) return;
+    var y = Number(MK.slice(0,4)), m = Number(MK.slice(5,7));
+    var nd = new Date(y, m, 0).getDate();
+    document.getElementById("tsheetTitle").textContent = p.name;
+    document.getElementById("tsheetSub").textContent =
+      "سجل " + MONTHS[m-1] + " " + y + " · وقت الحضور والانصراف وعدد الساعات";
+    var rows = [], tot = 0, days = 0;
+    for(var d = 1; d <= nd; d++){
+      var dk = MK + "-" + two(d);
+      if(dk > TK) break;
+      var r = staffTimeRec(dk, id);
+      var a = r ? hhmm(r["in"]) : "", b = r ? hhmm(r.out) : "";
+      if(!a && !b) continue;
+      var h = staffDayHours(dk, id);
+      if(a && b){ days++; tot += h; }
+      rows.push('<div class="trow"><span class="td">' + DAYS[new Date(y, m-1, d).getDay()] + " " + d + '</span>'
+        + '<span class="tt">' + (a || "—") + " → " + (b || "—") + '</span>'
+        + '<span class="th">' + (a && b ? (h > 0 ? hoursText(h) : "راجع الوقت") : "ناقص") + '</span></div>');
+    }
+    if(!rows.length){
+      rows.push('<div class="trow"><span class="td">مفيش أوقات مسجلة الشهر ده لسه</span></div>');
+    } else {
+      rows.push('<div class="trow tot"><span class="td">إجمالي الشهر</span>'
+        + '<span class="tt">' + days + ' يوم</span>'
+        + '<span class="th">' + hoursText(tot) + '</span></div>');
+    }
+    document.getElementById("tsheetBody").innerHTML = rows.join("");
+    tsheet.classList.add("on");
+    tsheet.setAttribute("aria-hidden", "false");
   }
 
   /* ---------- الأطفال ---------- */
@@ -3593,6 +3806,26 @@ nav button svg{width:19px;height:19px}
       staffRows.push(row);
     });
 
+    /* مواعيد العاملين: وقت الجه والمشي وعدد الساعات كل يوم */
+    var tRows = [], tTot = [], tGrand = 0, tDaysAll = 0;
+    staff.forEach(function(p){
+      var pDays = 0, pHours = 0;
+      for(var d3 = 1; d3 <= nd; d3++){
+        var dk3 = mk + "-" + two(d3);
+        if(dk3 > TK) break;
+        var r3 = staffTimeRec(dk3, p.id);
+        var a3 = r3 ? hhmm(r3["in"]) : "", b3 = r3 ? hhmm(r3.out) : "";
+        if(!a3 && !b3) continue;
+        var h3 = staffDayHours(dk3, p.id);
+        if(a3 && b3){ pDays++; pHours += h3; }
+        var wd3 = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, d3).getDay();
+        tRows.push([dk3, DAYS[wd3], p.name, p.role || "عامل", a3 || "—", b3 || "—",
+                    (a3 && b3) ? {v: Math.round(h3 * 100) / 100, s: 4} : {v: "—", s: 4}]);
+      }
+      tGrand += pHours; tDaysAll += pDays;
+      tTot.push([p.name, p.role || "عامل", C(pDays), {v: Math.round(pHours * 100) / 100, s: 4}]);
+    });
+
     var feeTotal = 0, feePaid = 0, feeRows = [], partTot = {reg: 0, uni: 0, tui: 0}, unsplitTotal = 0;
     kids.forEach(function(ch){
       var amt = repFeeOf(mk, ch), paid = repPaidOf(mk, ch.id);
@@ -3629,6 +3862,7 @@ nav button svg{width:19px;height:19px}
       ["أيام حضور العاملين", totStaff.present],
       ["أيام غياب العاملين", totStaff.absent],
       ["أيام أجازة العاملين", totStaff.leave],
+      ["ساعات العاملين في الشهر", Math.round(tGrand * 100) / 100],
       ["الفواتير المطلوبة (جنيه)", M(feeTotal)],
       ["المحصّل (جنيه)", M(feePaid)],
       ["المتأخر (جنيه)", M(feeTotal - feePaid)],
@@ -3659,6 +3893,18 @@ nav button svg{width:19px;height:19px}
     sheets.push({name: "حضور العاملين", freeze: 1,
                  cols: [22, 16].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6, 7]),
                  rows: staffSheetRows});
+
+    /* 3ب) مواعيد العاملين: التاريخ ووقت الحضور والانصراف وعدد الساعات */
+    var tSheet = [[B("التاريخ"), B("اليوم"), B("العامل"), B("الوظيفة"),
+                   B("جه الساعة"), B("مشي الساعة"), B("عدد الساعات")]];
+    tRows.forEach(function(r){ tSheet.push(r); });
+    if(!tRows.length) tSheet.push(["مفيش أوقات حضور مسجلة الشهر ده", "", "", "", "", "", ""]);
+    tSheet.push([]);
+    tSheet.push([B("الإجمالي لكل عامل"), B("الوظيفة"), B("عدد الأيام"), B("إجمالي الساعات")]);
+    tTot.forEach(function(r){ tSheet.push(r); });
+    if(!tTot.length) tSheet.push(["مفيش عاملين مسجلين", "", "", ""]);
+    else tSheet.push([B("إجمالي ساعات العاملين"), "", C(tDaysAll), {v: Math.round(tGrand * 100) / 100, s: 4}]);
+    sheets.push({name: "مواعيد العاملين", freeze: 1, cols: [13, 11, 24, 16, 12, 12, 13], rows: tSheet});
 
     /* 4) الفواتير */
     var feeSheet = [[B("الطفل"), B("ولد/بنت"), B("المبلغ المطلوب"), B("الحالة"),
@@ -3886,6 +4132,8 @@ nav button svg{width:19px;height:19px}
   document.getElementById("psheetCancel").addEventListener("click", closeStaffSheet);
   document.getElementById("psheetBack").addEventListener("click", closeStaffSheet);
   document.getElementById("psheetSave").addEventListener("click", saveStaffSheet);
+  document.getElementById("tsheetClose").addEventListener("click", closeStaffLog);
+  document.getElementById("tsheetBack").addEventListener("click", closeStaffLog);
   document.getElementById("pName").addEventListener("keydown", function(e){
     if(e.key === "Enter") document.getElementById("pRole").focus();
   });
@@ -3902,7 +4150,15 @@ nav button svg{width:19px;height:19px}
     if(act === "add"){ openStaffSheet(null); return; }
     if(act === "edit"){ openStaffSheet(id); return; }
     if(act === "del"){ deleteStaff(id); return; }
+    if(act === "out"){ setStaffOut(id); return; }
+    if(act === "log"){ openStaffLog(id); return; }
     if(act === "present" || act === "absent" || act === "leave" || act === "clear"){ setStaffStatus(id, act); }
+  });
+  /* وقت الجه أو المشي: بيتحفظ أول ما المديرة تختار الوقت */
+  document.addEventListener("change", function(ev){
+    var el = ev.target.closest("input[data-stime]");
+    if(!el) return;
+    setStaffTime(el.getAttribute("data-id"), el.getAttribute("data-stime"), el.value);
   });
   document.getElementById("fName").addEventListener("keydown", function(e){
     if(e.key === "Enter") document.getElementById("fFee").focus();
