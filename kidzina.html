@@ -2482,6 +2482,36 @@ html:not(.has-splash) #splash{display:none}
                  cols: [22, 16].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6, 7]),
                  rows: staffSheetRows});
 
+    /* 6) مواعيد العاملين — التاريخ ووقت الحضور والانصراف وعدد الساعات */
+    var tRows = [], tTot = [], tGrand = 0, tDaysAll = 0;
+    staff.forEach(function(p){
+      var pDays = 0, pHours = 0;
+      for(var d3 = 1; d3 <= nd; d3++){
+        var dk3 = mk + "-" + two(d3);
+        if(dk3 > TK) break;
+        var r3 = staffTimeRec(dk3, p.id);
+        var a3 = r3 ? hhmm(r3["in"]) : "", b3 = r3 ? hhmm(r3.out) : "";
+        if(!a3 && !b3) continue;
+        var h3 = staffDayHours(dk3, p.id);
+        if(a3 && b3){ pDays++; pHours += h3; }
+        var wd3 = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, d3).getDay();
+        tRows.push([dk3, DAYS[wd3], p.name, p.role || "عامل", a3 || "—", b3 || "—",
+                    (a3 && b3) ? {v: Math.round(h3 * 100) / 100, s: 4} : {v: "—", s: 4}]);
+      }
+      tGrand += pHours; tDaysAll += pDays;
+      tTot.push([p.name, p.role || "عامل", C(pDays), {v: Math.round(pHours * 100) / 100, s: 4}]);
+    });
+    var tSheet = [[B("التاريخ"), B("اليوم"), B("العامل"), B("الوظيفة"),
+                   B("جه الساعة"), B("مشي الساعة"), B("عدد الساعات")]];
+    tRows.forEach(function(r){ tSheet.push(r); });
+    if(!tRows.length) tSheet.push(["مفيش أوقات حضور مسجلة الشهر ده", "", "", "", "", "", ""]);
+    tSheet.push([]);
+    tSheet.push([B("الإجمالي لكل عامل"), B("الوظيفة"), B("عدد الأيام"), B("إجمالي الساعات")]);
+    tTot.forEach(function(r){ tSheet.push(r); });
+    if(!tTot.length) tSheet.push(["مفيش عاملين مسجلين", "", "", ""]);
+    else tSheet.push([B("إجمالي ساعات العاملين"), "", C(tDaysAll), {v: Math.round(tGrand * 100) / 100, s: 4}]);
+    sheets.push({name: "مواعيد العاملين", freeze: 1, cols: [13, 11, 24, 16, 12, 12, 13], rows: tSheet});
+
     /* 4) الفواتير */
     var feeSheet = [[B("الطفل"), B("ولد/بنت"), B("المبلغ المطلوب"), B("الحالة"),
                      B("رسوم التسجيل"), B("الزي"), B("المصاريف الدراسية"),
@@ -2501,35 +2531,6 @@ html:not(.has-splash) #splash{display:none}
     if(!expRows.length) expSheet.splice(1, 0, ["مفيش مصروفات مسجلة الشهر ده", "", "", ""]);
     sheets.push({name: "المصروفات", freeze: 1, cols: [13, 16, 34, 14], rows: expSheet});
 
-    /* 6) المدرسين — التاريخ ووقت الحضور والانصراف وعدد الساعات (نسخة كيدزينا) */
-    var tRows = [], tTot = [], tGrand = 0;
-    staff.forEach(function(p){
-      var pDays = 0, pHours = 0;
-      for(var d3 = 1; d3 <= nd; d3++){
-        var dk3 = mk + "-" + two(d3);
-        if(dk3 > TK) break;
-        var r3 = staffTimeRec(dk3, p.id);
-        var a3 = r3 ? hhmm(r3["in"]) : "", b3 = r3 ? hhmm(r3.out) : "";
-        if(!a3 && !b3) continue;
-        var h3 = staffDayHours(dk3, p.id);
-        if(a3 && b3){ pDays++; pHours += h3; }
-        var wd3 = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, d3).getDay();
-        tRows.push([dk3, DAYS[wd3], p.name, p.role || "عامل", a3 || "—", b3 || "—",
-                    (a3 && b3) ? {v: Math.round(h3 * 100) / 100, s: 4} : {v: "—", s: 4}]);
-      }
-      tGrand += pHours;
-      tTot.push([p.name, p.role || "عامل", C(pDays), {v: Math.round(pHours * 100) / 100, s: 4}]);
-    });
-    var tSheet = [[B("التاريخ"), B("اليوم"), B("المدرس"), B("الوظيفة"),
-                   B("جه الساعة"), B("مشي الساعة"), B("عدد الساعات")]];
-    tRows.forEach(function(r){ tSheet.push(r); });
-    if(!tRows.length) tSheet.push(["مفيش أوقات حضور مسجلة الشهر ده", "", "", "", "", "", ""]);
-    tSheet.push([]);
-    tSheet.push([B("الإجمالي لكل مدرس"), B("الوظيفة"), B("عدد الأيام"), B("إجمالي الساعات")]);
-    tTot.forEach(function(r){ tSheet.push(r); });
-    if(!tTot.length) tSheet.push(["مفيش عاملين مسجلين", "", "", ""]);
-    else tSheet.push([B("إجمالي ساعات المدرسين"), "", "", MB(tGrand)]);
-    sheets.push({name: "المدرسين", freeze: 1, cols: [13, 11, 24, 16, 12, 12, 13], rows: tSheet});
 
     return sheets;
   }
