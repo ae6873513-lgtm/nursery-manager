@@ -2528,7 +2528,9 @@ nav button svg{width:19px;height:19px}
     closeStPaySheet();
     renderStudentFees();
     renderStudentList();
-    toast((wasPaid ? "طريقة الدفع بقت " : "تم تسجيل دفع ") + (s ? s.name : "") + " · " + PAY_LABEL[m]);
+    toast(wasPaid
+      ? ("طريقة دفع " + (s ? s.name : "") + " بقت " + PAY_LABEL[m])
+      : ("تم تسجيل دفع " + (s ? s.name : "") + " · " + PAY_LABEL[m]));
   }
   document.getElementById("stpaysheetCancel").addEventListener("click", closeStPaySheet);
   document.getElementById("stpaysheetBack").addEventListener("click", closeStPaySheet);
@@ -2547,7 +2549,9 @@ nav button svg{width:19px;height:19px}
     renderFees();
     renderExp();
     renderRep();
-    toast((wasPaid ? "طريقة الدفع بقت " : "تم تسجيل دفع ") + (ch ? ch.name : "") + " · " + PAY_LABEL[m]);
+    toast(wasPaid
+      ? ("طريقة دفع " + (ch ? ch.name : "") + " بقت " + PAY_LABEL[m])
+      : ("تم تسجيل دفع " + (ch ? ch.name : "") + " · " + PAY_LABEL[m]));
   }
   function saveSheet(){
     var name = document.getElementById("fName").value.trim();

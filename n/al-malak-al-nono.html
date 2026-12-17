@@ -2132,7 +2132,9 @@ html:not(.has-splash) #splash{display:none}
     renderFees();
     renderExp();
     renderRep();
-    toast((wasPaid ? "طريقة الدفع بقت " : "تم تسجيل دفع ") + (ch ? ch.name : "") + " · " + PAY_LABEL[m]);
+    toast(wasPaid
+      ? ("طريقة دفع " + (ch ? ch.name : "") + " بقت " + PAY_LABEL[m])
+      : ("تم تسجيل دفع " + (ch ? ch.name : "") + " · " + PAY_LABEL[m]));
   }
   function saveSheet(){
     var name = document.getElementById("fName").value.trim();
