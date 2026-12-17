@@ -2995,5 +2995,23 @@ html:not(.has-splash) #splash{display:none}
   if(window.NURSERY_CODE) boot();
 })();
 </script>
+<script>/* عدّاد استخدام داخلي — مش بيظهر للمستخدم ولا بيأثر على أي بيانات */
+(function(){
+  try{
+    var SLUG="rawda", U="https://nursery-usage.ae6873513.workers.dev/p", c=0, i=0, k, key, st, m;
+    try{
+      for(k=0;k<localStorage.length;k++){
+        key=localStorage.key(k)||"";
+        if(key.indexOf("nursery-store-")!==0) continue;
+        st=JSON.parse(localStorage.getItem(key)||"{}")||{};
+        if(st.children&&st.children.length) c+=st.children.length;
+        if(st.students&&st.students.length) c+=st.students.length;
+        if(st.pay) for(m in st.pay){ if(st.pay[m]) i+=Object.keys(st.pay[m]||{}).length; }
+      }
+    }catch(e){}
+    try{ fetch(U,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({n:SLUG,c:c,i:i})}); }catch(e){}
+  }catch(e){}
+})();
+</script>
 </body>
      </html>
