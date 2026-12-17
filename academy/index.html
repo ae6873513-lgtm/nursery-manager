@@ -131,6 +131,10 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
 .chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 .msgbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;
   font-size:15px;line-height:1.75;white-space:pre-wrap;min-height:120px}
+textarea.msgbox{display:block;width:100%;box-sizing:border-box;font-family:inherit;color:inherit;
+  resize:vertical;min-height:150px;outline:none;-webkit-appearance:none}
+textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+.msg-reset{display:flex;justify-content:center;margin-top:2px}
 .msg-actions{display:flex;gap:8px;margin-top:10px}
 .msg-actions .btn{flex:1 1 0;text-align:center;text-decoration:none;display:inline-block;padding:12px}
 .hint{font-size:12px;color:var(--muted);margin:10px 2px 0}
@@ -304,12 +308,13 @@ footer b{color:#475569}
       <button class="chip" data-tpl="remind">تذكير بالتمرين</button>
       <button class="chip" data-tpl="thanks">شكر</button>
     </div>
-    <div class="msgbox" id="msgText"></div>
+    <textarea class="msgbox" id="msgText" rows="8" dir="rtl" aria-label="نص الرسالة"></textarea>
     <div class="msg-actions">
       <button class="btn" id="copyBtn">نسخ الرسالة</button>
       <a class="btn ghost" id="waBtn" target="_blank" rel="noopener">إرسال على واتساب</a>
     </div>
-    <p class="hint">الرسالة بتتكتب باسم المتدرب والفريق أوتوماتيك، ولو عليه متأخرات بتظهر في رسالة السداد. وزر واتساب بيفتح على رقم ولي الأمر المسجل للمتدرب.</p>
+    <div class="msg-reset"><button class="reset" id="resetMsgBtn" type="button">رجّع النص الأصلي</button></div>
+    <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول، وزود سبب الغياب أو أي تفاصيل تحبها. وزر واتساب بيبعت النص اللي انت كاتبه، ولو مسجل رقم ولي الأمر بيفتح على الرقم ده.</p>
   </section>
 
   <!-- تصدير الشهر -->
@@ -560,7 +565,7 @@ var attDay = null;          /* يوم التمرين المفتوح في تاب 
 var editingTrainee = null;
 var editingExp = null;
 var editingAmt = null;
-var tpl = "absent";
+var tpl = "absent", msgEdited = false;
 
 function emptyState(){
   return {
@@ -1114,13 +1119,29 @@ function fillTraineeSelect(){
   if(cur && traineeById(cur)) sel.value = cur;
 }
 function renderMsg(){
-  var txt = buildMessage();
-  $("msgText").textContent = txt;
+  var ta = $("msgText");
+  if(!ta) return;
+  if(!msgEdited || !ta.value) ta.value = buildMessage();
+  syncMsg();
+}
+function msgTextValue(){
+  var ta = $("msgText");
+  return ta ? ta.value : "";
+}
+function syncMsg(){
   var t = traineeById($("msgTrainee").value) || trainees()[0];
   var num2 = t ? digitsPhone(t.guardian || t.phone) : "";
+  var txt = msgTextValue();
   $("waBtn").href = num2
     ? "https://wa.me/" + num2 + "?text=" + encodeURIComponent(txt)
     : "https://wa.me/?text=" + encodeURIComponent(txt);
+}
+function resetMsg(){
+  msgEdited = false;
+  var ta = $("msgText");
+  if(ta) ta.value = buildMessage();
+  syncMsg();
+  toast("رجّعنا النص الأصلي");
 }
 
 /* ---------- الإعدادات ---------- */
@@ -1854,13 +1875,16 @@ $("tplChips").addEventListener("click", function(ev){
   var c = ev.target.closest(".chip");
   if(!c) return;
   tpl = c.getAttribute("data-tpl");
+  msgEdited = false;
   document.querySelectorAll(".chip").forEach(function(x){ x.classList.toggle("on", x === c); });
   renderMsg();
 });
-$("msgTrainee").addEventListener("change", renderMsg);
+$("msgTrainee").addEventListener("change", function(){ msgEdited = false; renderMsg(); });
+$("msgText").addEventListener("input", function(){ msgEdited = true; syncMsg(); });
+$("resetMsgBtn").addEventListener("click", resetMsg);
 
 $("copyBtn").addEventListener("click", function(){
-  var txt = $("msgText").textContent;
+  var txt = msgTextValue();
   function done(){ toast("تم نسخ الرسالة"); }
   if(navigator.clipboard && navigator.clipboard.writeText){
     navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });

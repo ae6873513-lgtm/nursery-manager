@@ -216,6 +216,10 @@ select{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;bo
 .chip.on{background:var(--primary);border-color:var(--primary);color:#fff;font-weight:600}
 .msgbox{background:#fff;border:1px solid var(--line);border-radius:14px;padding:13px;
   font-size:15px;line-height:1.75;white-space:pre-wrap;min-height:120px}
+textarea.msgbox{display:block;width:100%;box-sizing:border-box;font-family:inherit;color:inherit;
+  resize:vertical;min-height:150px;outline:none;-webkit-appearance:none}
+textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+.msg-reset{display:flex;justify-content:center;margin-top:2px}
 .msg-actions{display:flex;gap:8px;margin-top:10px}
 .msg-actions .btn{flex:1 1 0;text-align:center;text-decoration:none;display:inline-block;padding:12px}
 .hint{font-size:12px;color:var(--muted);margin:10px 2px 0}
@@ -552,12 +556,13 @@ html:not(.has-splash) #splash{display:none}
       <button class="chip" data-tpl="bring">إحضار حاجات</button>
       <button class="chip" data-tpl="thanks">شكر</button>
     </div>
-    <div class="msgbox" id="msgText"></div>
+    <textarea class="msgbox" id="msgText" rows="8" dir="rtl" aria-label="نص الرسالة"></textarea>
     <div class="msg-actions">
       <button class="btn" id="copyBtn">نسخ الرسالة</button>
       <a class="btn ghost" id="waBtn" target="_blank" rel="noopener">إرسال على واتساب</a>
     </div>
-    <p class="hint">الرسالة بتتكتب باسم الطفل أوتوماتيك، ولو عليه متأخرات بتتحط في رسالة السداد. ولو مسجل رقم ولي الأمر، زر واتساب بيفتح على الرقم ده.</p>
+    <div class="msg-reset"><button class="reset" id="resetMsgBtn" type="button">رجّع النص الأصلي</button></div>
+    <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول، وزود سبب الغياب أو أي تفاصيل تحبها. وزر واتساب بيبعت النص اللي انت كاتبه، ولو مسجل رقم ولي الأمر بيفتح على الرقم ده.</p>
   </section>
 
   <!-- العاملين -->
@@ -2056,7 +2061,7 @@ html:not(.has-splash) #splash{display:none}
   function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); renderStaff(); renderRep(); }
 
   /* ---------- الرسائل ---------- */
-  var tpl = "absent";
+  var tpl = "absent", msgEdited = false;
 
   function childById(id){
     for(var i=0;i<state.children.length;i++) if(state.children[i].id===id) return state.children[i];
@@ -2116,13 +2121,29 @@ html:not(.has-splash) #splash{display:none}
     return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " من الأطفال اللي بيشاركوا معانا في الأنشطة.\nسعداء إن " + n + " معانا، " + NN + ".";
   }
 
-  function renderMsg(){
-    var txt = buildMessage();
-    document.getElementById("msgText").textContent = txt;
+    function renderMsg(){
+    var ta = document.getElementById("msgText");
+    if(!ta) return;
+    if(!msgEdited || !ta.value) ta.value = buildMessage();
+    syncMsg();
+  }
+  function msgTextValue(){
+    var ta = document.getElementById("msgText");
+    return ta ? ta.value : "";
+  }
+  function syncMsg(){
     var wa = document.getElementById("waBtn");
+    if(!wa) return;
     var ch = childById(document.getElementById("msgChild").value);
     var num = ch ? digitsPhone(ch.phone) : "";
-    wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(txt);
+    wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(msgTextValue());
+  }
+  function resetMsg(){
+    msgEdited = false;
+    var ta = document.getElementById("msgText");
+    if(ta) ta.value = buildMessage();
+    syncMsg();
+    toast("رجّعنا النص الأصلي");
   }
   function digitsPhone(p){
     var d = String(p || "").replace(/[^\d]/g,"");
@@ -2807,13 +2828,16 @@ html:not(.has-splash) #splash{display:none}
     var c = ev.target.closest(".chip");
     if(!c) return;
     tpl = c.getAttribute("data-tpl");
+    msgEdited = false;
     document.querySelectorAll(".chip").forEach(function(x){ x.classList.toggle("on", x===c); });
     renderMsg();
   });
-  document.getElementById("msgChild").addEventListener("change", renderMsg);
+  document.getElementById("msgChild").addEventListener("change", function(){ msgEdited = false; renderMsg(); });
+  document.getElementById("msgText").addEventListener("input", function(){ msgEdited = true; syncMsg(); });
+  document.getElementById("resetMsgBtn").addEventListener("click", resetMsg);
 
   document.getElementById("copyBtn").addEventListener("click", function(){
-    var txt = document.getElementById("msgText").textContent;
+    var txt = msgTextValue();
     function done(){ toast("تم نسخ الرسالة"); }
     if(navigator.clipboard && navigator.clipboard.writeText){
       navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });
