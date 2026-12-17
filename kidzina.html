@@ -276,6 +276,16 @@ textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,1
 #tsheet .sub{font-size:12.5px;color:var(--muted);margin:0 2px 12px;line-height:1.7}
 #tsheet .sheet-actions{display:flex;gap:8px;margin-top:12px}
 #tsheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+#paysheet{position:fixed;inset:0;z-index:60;display:none}
+#paysheet.on{display:block}
+#paysheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
+#paysheet .panel{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  max-height:92vh;overflow:auto;max-width:640px;margin:0 auto}
+#paysheet h3{margin:0 0 4px;font-size:16px}
+#paysheet .sub{font-size:12.5px;color:var(--muted);margin:0 2px 12px;line-height:1.7}
+#paysheet .sheet-actions{display:flex;gap:8px;margin-top:12px}
+#paysheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
 .tlog{display:flex;flex-direction:column;gap:6px}
 .tlog .trow{display:flex;gap:8px;align-items:center;background:#fbfdfc;border:1px solid var(--line);
   border-radius:11px;padding:8px 10px;font-size:12.5px}
