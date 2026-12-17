@@ -1,8 +1,0 @@
-    feeSheet.push([B("الإجمالي"), "", MB(feeTotal), "", MB(feePaid), MB(feeTotal - feePaid), "", "", ""]);
-    feeSheet.push([B("اتحصّل"), "", "", "", MB(feePaid), "", "", "", ""]);
-    feeSheet.push([B("منه كاش"), "", "", "", MB(feeSplit.cash), "", "", "", ""]);
-    feeSheet.push([B("منه فودافون كاش"), "", "", "", MB(feeSplit.vf), "", "", "", ""]);
-    if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", "", "", MB(feeSplit.other), "", "", "", ""]);
-    feeSheet.push([B("متأخر"), "", "", "", "", MB(feeTotal - feePaid), "", "", ""]);
-    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", ""]);
-    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 12, 12, 12, 14, 15, 20], rows: feeSheet});
