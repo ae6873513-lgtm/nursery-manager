@@ -1,0 +1,11 @@
+    var feeTotal = 0, feePaid = 0, feeRows = [];
+    kids.forEach(function(ch){
+      var amt = repFeeOf(mk, ch), got = repPaidAmountOf(mk, ch, amt), left = Math.max(0, amt - got);
+      feeTotal += amt; feePaid += got;
+      var pmk = repPayMethod(mk, ch.id);
+      feeRows.push([ch.name, repGender(ch), M(amt),
+                    left <= 0 ? "مدفوع" : (got > 0 ? "مدفوع جزئي" : "متأخر"),
+                    M(got), M(left),
+                    got > 0 ? (pmk ? PAY_LABEL[pmk] : "—") : "",
+                    M(Number(ch.fee) || 0), amt === (Number(ch.fee) || 0) ? "" : "متعدل الشهر ده"]);
+    });

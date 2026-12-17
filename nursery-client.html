@@ -309,6 +309,23 @@ textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,1
 .pill.f{background:#fde8f1;color:#a12b63}
 .pill.needg{background:var(--amber-soft);color:var(--amber);border:0;font:inherit;font-size:11px;
   padding:3px 8px;border-radius:999px;font-weight:600;cursor:pointer;white-space:nowrap}
+.pill.part{background:var(--amber-soft);color:#92400e}
+.icon-btn.ok{background:#dcfce7;color:#166534}
+.msgall-row.is-sent{opacity:.6}
+.msgall-row.is-skip{opacity:.55}
+@media (max-width:430px){
+  #msgAllList .row.stack .rtop{flex-wrap:wrap;row-gap:8px}
+  #msgAllList .row.stack .rtop .rmain{min-width:9em}
+  #msgAllList .row.stack .rtop .btn{flex:1 1 auto;min-height:36px}
+  #feeList .row.stack .rtop{flex-wrap:wrap;row-gap:8px}
+  #feeList .row.stack .rtop .rmain{min-width:9em}
+  #feeList .row.stack .rtop .btn{flex:1 1 auto;min-height:36px}
+}
+.msgall-row.is-sent .rname{text-decoration:line-through}
+.msgmode{margin-bottom:14px}
+#paysheet input.payamt{width:100%;box-sizing:border-box;font:inherit;font-size:19px;font-weight:700;
+  padding:12px;border-radius:13px;border:1px solid var(--line);background:#fff;color:var(--ink);text-align:center}
+#paysheet input.payamt:focus{outline:2px solid var(--primary);outline-offset:1px}
 .staff-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 /* ---------- حضور وانصراف العاملين بالتوقيت + ساعات الشهر ---------- */
 .time-row{display:flex;align-items:flex-end;gap:8px;margin-top:9px;flex-wrap:wrap}
@@ -606,21 +623,51 @@ html:not(.has-splash) #splash{display:none}
 
   <!-- رسائل -->
   <section id="tab-msg" hidden>
-    <label class="field" for="msgChild">اختار الطفل</label>
-    <select id="msgChild"></select>
-    <div class="chips" id="tplChips">
-      <button class="chip on" data-tpl="absent">غياب</button>
-      <button class="chip" data-tpl="late">تأخير السداد</button>
-      <button class="chip" data-tpl="bring">إحضار حاجات</button>
-      <button class="chip" data-tpl="thanks">شكر</button>
+    <div class="seg msgmode" id="msgMode">
+      <button type="button" data-mode="one" class="on">طفل واحد</button>
+      <button type="button" data-mode="all">كل الأولياء</button>
     </div>
-    <textarea class="msgbox" id="msgText" rows="8" dir="rtl" aria-label="نص الرسالة"></textarea>
-    <div class="msg-actions">
-      <button class="btn" id="copyBtn">نسخ الرسالة</button>
-      <a class="btn ghost" id="waBtn" target="_blank" rel="noopener">إرسال على واتساب</a>
+
+    <div id="msgOne">
+      <label class="field" for="msgChild">اختار الطفل</label>
+      <select id="msgChild"></select>
+      <div class="chips" id="tplChips">
+        <button class="chip on" data-tpl="absent">غياب</button>
+        <button class="chip" data-tpl="late">تأخير السداد</button>
+        <button class="chip" data-tpl="bring">إحضار حاجات</button>
+        <button class="chip" data-tpl="thanks">شكر</button>
+      </div>
+      <textarea class="msgbox" id="msgText" rows="8" dir="rtl" aria-label="نص الرسالة"></textarea>
+      <div class="msg-actions">
+        <button class="btn" id="copyBtn">نسخ الرسالة</button>
+        <a class="btn ghost" id="waBtn" target="_blank" rel="noopener">إرسال على واتساب</a>
+      </div>
+      <div class="msg-reset"><button class="reset" id="resetMsgBtn" type="button">رجّع النص الأصلي</button></div>
+      <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول، وزود سبب الغياب أو أي تفاصيل تحبها. وزر واتساب بيبعت النص اللي انت كاتبه، ولو مسجل رقم ولي الأمر بيفتح على الرقم ده.</p>
     </div>
-    <div class="msg-reset"><button class="reset" id="resetMsgBtn" type="button">رجّع النص الأصلي</button></div>
-    <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول، وزود سبب الغياب أو أي تفاصيل تحبها. وزر واتساب بيبعت النص اللي انت كاتبه، ولو مسجل رقم ولي الأمر بيفتح على الرقم ده.</p>
+
+    <div id="msgAll" hidden>
+      <div class="chips" id="tplChipsAll">
+        <button class="chip on" data-tpl="absent">غياب</button>
+        <button class="chip" data-tpl="late">تأخير السداد</button>
+        <button class="chip" data-tpl="bring">إحضار حاجات</button>
+        <button class="chip" data-tpl="thanks">شكر</button>
+      </div>
+      <label class="field" for="msgTextAll">نص الرسالة لكل الأولياء</label>
+      <textarea class="msgbox" id="msgTextAll" rows="7" dir="rtl" aria-label="نص الرسالة لكل الأولياء"></textarea>
+      <p class="hint" style="margin:6px 2px 0">«الاسم» بيتحوّل لاسم الطفل، و«المبلغ» بيتحوّل للمبلغ المتبقي على كل طفل. عدّل النص براحتك قبل ما تبدأ.</p>
+      <div class="msg-actions">
+        <button class="btn" id="copyAllBtn">نسخ كل الرسايل</button>
+        <button class="btn ghost" id="nextBtn">افتح اللي بعده</button>
+      </div>
+      <div class="msg-reset"><button class="reset" id="resetMsgAllBtn" type="button">رجّع النص الأصلي</button></div>
+      <div class="headrow" style="margin-top:14px">
+        <div class="sect-title">الأولياء <span id="msgAllCount"></span></div>
+        <span class="pill due" id="msgAllProgress">—</span>
+      </div>
+      <div class="list" id="msgAllList"></div>
+      <p class="hint">واتساب من رقم عادي مش بيبعت لكل الناس مرة واحدة، فكل ضغطة على «واتساب» بتفتح محادثة ولي الأمر والرسالة جاهزة — دوس إرسال وارجع، وبعدها «افتح اللي بعده» يوديك للي بعده على طول. وزر «تم» بيعلّم مين اتبعتله النهاردة.</p>
+    </div>
   </section>
 
   <!-- العاملين -->
@@ -848,6 +895,9 @@ html:not(.has-splash) #splash{display:none}
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="paysheetTitle">
     <h3 id="paysheetTitle">تحصيل الدفع</h3>
     <p class="sub" id="paysheetInfo">—</p>
+    <label class="field" for="payAmt">المبلغ المدفوع</label>
+    <input class="payamt" id="payAmt" type="number" inputmode="numeric" min="1" step="1" dir="ltr" aria-label="المبلغ المدفوع">
+    <p class="hint" id="payAmtHint" style="margin:8px 2px 12px"></p>
     <div class="seg payseg" id="paysheetOpts">
       <button type="button" data-p="cash">تحصيل كاش</button>
       <button type="button" data-p="vf">تحصيل فودافون كاش</button>
@@ -1229,32 +1279,48 @@ html:not(.has-splash) #splash{display:none}
     return state.pay[MK];
   }
 
-  /* ---------- طريقة الدفع: كاش أو فودافون كاش ----------
-     الدفع بيتحفظ لكل شهر لوحده: state.pay[الشهر][الطفل] = "cash" أو "vf".
-     الدفعات اللي اتسجلت قبل ما نضيف الطريقة محفوظة بقيمة true، وبتتعرض «غير محدد». */
-  var PAY_LABEL = {cash: "كاش", vf: "فودافون كاش", other: "غير محدد"};
-  function payMethodOf(chId, mk){
+  /* ---------- طريقة الدفع + المبلغ المدفوع ----------
+     كل دفعة بتتسجل بمبلغها: state.pay[الشهر][الطفل] = {p:[{m:"cash",a:500}, ...]}.
+     الدفعات القديمة اللي كانت "cash"/"vf"/true لسه مقروءة وبتتحسب سداد كامل. */
+  var PAY_LABEL = {cash: "كاش", vf: "فودافون كاش", other: "غير محدد", mix: "كاش + فودافون"};
+  function payEntriesOf(chId, mk){
     var k = mk || MK;
-    var m = (state.pay && state.pay[k]) ? state.pay[k] : null;
-    var v = m ? m[chId] : null;
-    if(v === "cash" || v === "vf") return v;
-    return v ? "other" : null;
+    var v = (state.pay && state.pay[k]) ? state.pay[k][chId] : null;
+    if(!v) return [];
+    if(typeof v === "object"){
+      if(Object.prototype.toString.call(v.p) === "[object Array]"){
+        return v.p.filter(function(x){ return x && typeof x === "object"; });
+      }
+      return [];
+    }
+    return [{m: (v === "cash" || v === "vf") ? v : "other", a: null}];
   }
-  function setPayMethod(chId, method, mk){
-    var k = mk || MK;
-    var m = (state.pay && state.pay[k]) ? state.pay[k] : null;
-    if(!m || !m[chId]) return;
-    m[chId] = method;
+  function paidAmountOf(chId, mk, fee){
+    var sum = 0, f = Number(fee) || 0;
+    payEntriesOf(chId, mk).forEach(function(p){
+      var a = (p.a === null || p.a === undefined) ? f : Number(p.a);
+      if(isFinite(a) && a > 0) sum += a;
+    });
+    return sum;
+  }
+  function payMethodOf(chId, mk){
+    var list = payEntriesOf(chId, mk);
+    if(!list.length) return null;
+    var seen = {};
+    list.forEach(function(p){ seen[(p.m === "cash" || p.m === "vf") ? p.m : "other"] = true; });
+    var keys = Object.keys(seen);
+    return keys.length > 1 ? "mix" : keys[0];
   }
   function paySplitOf(pay){
     var out = {cash: 0, vf: 0, other: 0};
     state.children.forEach(function(ch){
-      var v = pay ? pay[ch.id] : null;
-      if(!v) return;
-      var amt = feeOf(ch);
-      if(v === "cash") out.cash += amt;
-      else if(v === "vf") out.vf += amt;
-      else out.other += amt;
+      var f = feeOf(ch);
+      payEntriesOf(ch.id, MK).forEach(function(p){
+        var a = (p.a === null || p.a === undefined) ? f : (Number(p.a) || 0);
+        if(p.m === "cash") out.cash += a;
+        else if(p.m === "vf") out.vf += a;
+        else out.other += a;
+      });
     });
     return out;
   }
@@ -1286,6 +1352,14 @@ html:not(.has-splash) #splash{display:none}
   function isAdj(ch){
     var v = amtOverride(ch.id);
     return v !== null && v !== ch.fee;
+  }
+  function paidOf(ch){
+    var f = feeOf(ch);
+    return Math.min(f, paidAmountOf(ch.id, MK, f));
+  }
+  function remainingOf(ch){
+    var f = feeOf(ch);
+    return Math.max(0, f - paidOf(ch));
   }
   function setAmt(chId, amount){
     var m = monthAmt();
@@ -1482,8 +1556,8 @@ html:not(.has-splash) #splash{display:none}
 
   /* ---------- الفواتير ---------- */
   function renderFees(){
-    var pay = todayPay(), list = document.getElementById("feeList"), html = "";
-    var due=0, paid=0, total=0, unpaid=0, adjusted=0, paidCash=0, paidVf=0, paidOther=0;
+    var list = document.getElementById("feeList"), html = "";
+    var due=0, paid=0, total=0, unpaid=0, adjusted=0, partCount=0;
     var lateHtml = "";
     state.children.forEach(function(ch){
       var amt = feeOf(ch), adj = isAdj(ch);
@@ -1492,37 +1566,43 @@ html:not(.has-splash) #splash{display:none}
       total += amt;
       if(adj) adjusted++;
       var pm = payMethodOf(ch.id);
-      var isPaid = !!pay[ch.id];
-      if(isPaid){
-        paid += amt;
-        if(pm === "cash") paidCash += amt;
-        else if(pm === "vf") paidVf += amt;
-        else paidOther += amt;
-      } else { due += amt; unpaid++; }
-      var pill = isPaid
+      var got = paidOf(ch), left = remainingOf(ch);
+      var full = left <= 0, partial = (!full && got > 0);
+      paid += got;
+      if(!full){ due += left; unpaid++; if(partial) partCount++; }
+      var pill = full
         ? '<span class="pill paid">مدفوع</span>' + (pm ? '<span class="pill pm">' + PAY_LABEL[pm] + '</span>' : '')
-        : '<span class="pill due">متأخر</span>';
-      var btn = isPaid
+        : partial
+          ? '<span class="pill part">مدفوع جزئي</span>' + (pm ? '<span class="pill pm">' + PAY_LABEL[pm] + '</span>' : '')
+          : '<span class="pill due">متأخر</span>';
+      var btn = full
         ? '<button class="btn muted sm" data-act="unpay" data-id="'+ch.id+'">تراجع</button>'
-        : '<button class="btn" data-act="pay" data-id="'+ch.id+'">تسجيل دفع</button>';
+        : partial
+          ? '<button class="btn" data-act="pay" data-id="'+ch.id+'">تحصيل الباقي</button>'
+            + '<button class="btn muted sm" data-act="unpay" data-id="'+ch.id+'">تراجع</button>'
+          : '<button class="btn" data-act="pay" data-id="'+ch.id+'">تسجيل دفع</button>';
+      var amtLine = partial
+        ? '<div class="rsub fee-amt">متبقي ' + egp(left) + ' من ' + egp(amt) + '</div>'
+        : '<div class="rsub fee-amt">' + egp(amt) + '</div>';
       var foot = adj
         ? '<span class="lbl adj">متعدل الشهر ده · بدل ' + egp(ch.fee) + '</span>'
         : '<span class="lbl">زي المبلغ الشهري</span>';
       html += '<div class="row stack"><div class="rtop">'
         + '<div class="avatar">'+esc(initials(ch.name))+'</div>'
         + '<div class="rmain"><div class="rname">'+esc(ch.name)+'</div>'
-        + '<div class="rsub fee-amt">'+egp(amt)+'</div>' + spLine + '</div>'
+        + amtLine + spLine + '</div>'
         + pill + btn + '</div>'
         + '<div class="fee-foot">' + foot
-        + (isPaid ? '<button class="icon-btn" data-act="pmethod" data-id="'+ch.id+'">طريقة الدفع: ' + PAY_LABEL[pm] + '</button>' : '')
+        + (got > 0 ? '<button class="icon-btn" data-act="pmethod" data-id="'+ch.id+'">طريقة الدفع: ' + PAY_LABEL[pm] + '</button>' : '')
         + '<button class="icon-btn" data-act="amt" data-id="'+ch.id+'">تعديل المبلغ</button>'
         + '</div></div>';
-      if(!isPaid){
+      if(!full){
         lateHtml += '<div class="row stack"><div class="rtop">'
           + '<div class="avatar">'+esc(initials(ch.name))+'</div>'
           + '<div class="rmain"><div class="rname">'+esc(ch.name)+'</div>'
-          + '<div class="rsub fee-amt">'+egp(amt)+'</div>' + spLine + '</div>'
-          + '<button class="btn sm" data-act="pay" data-id="'+ch.id+'">تسجيل دفع</button>'
+          + (partial ? '<div class="rsub fee-amt">متبقي ' + egp(left) + ' من ' + egp(amt) + '</div>' : '<div class="rsub fee-amt">' + egp(amt) + '</div>')
+          + spLine + '</div>'
+          + '<button class="btn sm" data-act="pay" data-id="'+ch.id+'">' + (partial ? 'تحصيل الباقي' : 'تسجيل دفع') + '</button>'
           + '</div></div>';
       }
     });
@@ -1554,10 +1634,10 @@ html:not(.has-splash) #splash{display:none}
     adjPill.textContent = adjusted + " متعدل";
     adjPill.hidden = !adjusted;
     document.getElementById("monthLabel").textContent = MONTHS[today.getMonth()] + " " + today.getFullYear();
-    document.getElementById("unpaidCount").textContent = unpaid + " متأخر";
+    document.getElementById("unpaidCount").textContent = unpaid + " متأخر" + (partCount ? " · " + partCount + " جزئي" : "");
     document.getElementById("unpaidCount").className = "pill " + (unpaid ? "due" : "paid");
     var mixEl = document.getElementById("payMix");
-    if(mixEl) mixEl.innerHTML = payMixHtml({cash: paidCash, vf: paidVf, other: paidOther});
+    if(mixEl) mixEl.innerHTML = payMixHtml(paySplitOf(todayPay()));
   }
 
   /* ---------- المصروفات ---------- */
@@ -1582,7 +1662,7 @@ html:not(.has-splash) #splash{display:none}
       return a.date < b.date ? 1 : -1;
     });
     var totalExp = 0, paid = 0, due = 0, pay = todayPay();
-    state.children.forEach(function(ch){ var amt = feeOf(ch); if(pay[ch.id]) paid += amt; else due += amt; });
+    state.children.forEach(function(ch){ paid += paidOf(ch); due += remainingOf(ch); });
     items.forEach(function(e){ totalExp += Number(e.amount) || 0; });
 
     var list = document.getElementById("expList"), html = "";
@@ -2145,16 +2225,24 @@ html:not(.has-splash) #splash{display:none}
     if(!ch) return;
     payChildId = id;
     var cur = payMethodOf(id);
-    var already = !!todayPay()[id];
-    document.getElementById("paysheetTitle").textContent = (already ? "طريقة دفع " : "تحصيل من ") + ch.name;
+    var amt = feeOf(ch), got = paidOf(ch), left = remainingOf(ch);
+    document.getElementById("paysheetTitle").textContent = (got > 0 ? "تحصيل باقي " : "تحصيل من ") + ch.name;
     document.getElementById("paysheetInfo").textContent =
-      egp(feeOf(ch)) + " · " + MONTHS[today.getMonth()] + " " + today.getFullYear();
+      "المطلوب " + egp(amt) + " · اتداين " + egp(got) + " · الباقي " + egp(left)
+      + " · " + MONTHS[today.getMonth()] + " " + today.getFullYear();
+    var inp = document.getElementById("payAmt");
+    if(inp) inp.value = left > 0 ? String(left) : "";
+    var hint = document.getElementById("payAmtHint");
+    if(hint) hint.textContent = left > 0
+      ? "المبلغ اللي في الخانة هو الباقي كله. لو دفع جزء بس، اكتب المبلغ اللي دفعه والباقي هيفضل عليه."
+      : "الطفل ده دفع الشهر كله.";
     var box = document.getElementById("paysheetOpts");
     box.querySelectorAll("button").forEach(function(b){
       b.classList.toggle("on", b.getAttribute("data-p") === cur);
     });
     paysheet.classList.add("on");
     paysheet.setAttribute("aria-hidden","false");
+    setTimeout(function(){ if(inp) inp.focus(); }, 80);
   }
   function closePaySheet(){
     paysheet.classList.remove("on");
@@ -2164,16 +2252,37 @@ html:not(.has-splash) #splash{display:none}
   function choosePayMethod(m){
     if(!payChildId || (m !== "cash" && m !== "vf")) return;
     var ch = childById(payChildId);
-    var wasPaid = !!todayPay()[payChildId];
-    todayPay()[payChildId] = m;
+    if(!ch) return;
+    var inp = document.getElementById("payAmt");
+    var raw = inp ? String(inp.value).replace(/[^\d.]/g, "") : "";
+    var val = Math.round(Number(raw));
+    var left = remainingOf(ch);
+    if(!raw || !isFinite(val) || val <= 0){
+      var hint = document.getElementById("payAmtHint");
+      if(hint) hint.textContent = "اكتب المبلغ المدفوع (رقم أكبر من صفر).";
+      if(inp) inp.focus();
+      return;
+    }
+    if(val > left) val = left;
+    if(!state.pay[MK]) state.pay[MK] = {};
+    var cur = state.pay[MK][payChildId];
+    var box = {p: []};
+    if(cur && typeof cur === "object" && Object.prototype.toString.call(cur.p) === "[object Array]"){
+      box = cur;
+    } else if(cur){
+      box.p.push({m: (cur === "cash" || cur === "vf") ? cur : "other", a: null});
+    }
+    box.p.push({m: m, a: val});
+    state.pay[MK][payChildId] = box;
     save();
     closePaySheet();
     renderFees();
     renderExp();
     renderRep();
-    toast(wasPaid
-      ? ("طريقة دفع " + (ch ? ch.name : "") + " بقت " + PAY_LABEL[m])
-      : ("تم تسجيل دفع " + (ch ? ch.name : "") + " · " + PAY_LABEL[m]));
+    var rest = Math.max(0, left - val);
+    toast(rest > 0
+      ? ("اتسجل " + egp(val) + " من " + ch.name + " · فاضل " + egp(rest))
+      : ("تم تحصيل " + egp(val) + " من " + ch.name + " · " + PAY_LABEL[m]));
   }
   function saveSheet(){
     var name = document.getElementById("fName").value.trim();
@@ -2241,20 +2350,19 @@ html:not(.has-splash) #splash{display:none}
   function renderAll(){ renderAtt(); renderFees(); renderKids(); renderMsg(); renderExp(); renderStaff(); renderRep(); }
 
   /* ---------- الرسائل ---------- */
-  var tpl = "absent", msgEdited = false;
+  var tpl = "absent", msgEdited = false, msgMode = "one", msgAllEdited = false;
 
   function childById(id){
     for(var i=0;i<state.children.length;i++) if(state.children[i].id===id) return state.children[i];
     return null;
   }
   function outstanding(ch){
-    var pay = todayPay();
-    return pay[ch.id] ? 0 : feeOf(ch);
+    return remainingOf(ch);
   }
 
-  function buildMessage(){
-    var sel = document.getElementById("msgChild");
-    var ch = childById(sel.value) || state.children[0];
+  function buildMessageFor(ch, opt){
+    opt = opt || {};
+    var phAmt = (opt.amtText !== undefined);
     if(!ch) return "مفيش أطفال لسه. أضف طفل من تاب الأطفال، والرسالة هتتكتب باسمه أوتوماتيك.";
     var n = ch.name, m = MONTHS[today.getMonth()], NN = (window.NURSERY_NAME || "حضانة نجوم");
     var g = (ch.g === "m" || ch.g === "f") ? ch.g : "";
@@ -2268,7 +2376,8 @@ html:not(.has-splash) #splash{display:none}
       return "مساء الخير،\nالنهاردة ملقيناش " + n + " في الحضانة، وحبينا نطمن حضرتك إننا سألنا على " + n + ".\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + NN + ".";
     }
     if(tpl==="late"){
-      var out = outstanding(ch);
+      var out = phAmt ? 1 : outstanding(ch);
+      var amtTxt = phAmt ? opt.amtText : egp(out);
       var sp = splitOf(ch.id);
       if(!out){
         return "مساء الخير،\nفاتورة شهر " + m + " لـ " + n + " متسجلة عندنا مدفوعة، شكرًا لتعاونك.\nلو فيه أي استفسار عن الحساب احنا موجودين.\n" + NN + ".";
@@ -2279,9 +2388,9 @@ html:not(.has-splash) #splash{display:none}
         if(sp.uni) lines += "• الزي: " + egp(sp.uni) + "\n";
         if(sp.tui) lines += "• المصاريف الدراسية: " + egp(sp.tui) + "\n";
         return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + ":\n" + lines
-          + "الإجمالي المتبقي " + egp(out) + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
+          + "الإجمالي المتبقي " + amtTxt + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
       }
-      return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + egp(out) + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
+      return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + amtTxt + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
     }
     if(tpl==="bring"){
       var l1 = g === "m" ? "• الأكل أو الساندوتش بتاعه"
@@ -2301,7 +2410,14 @@ html:not(.has-splash) #splash{display:none}
     return "مساء الخير،\nشكرًا لحضرتك على متابعتك معانا، " + n + " من الأطفال اللي بيشاركوا معانا في الأنشطة.\nسعداء إن " + n + " معانا، " + NN + ".";
   }
 
-    function renderMsg(){
+  function buildMessage(){
+    var sel = document.getElementById("msgChild");
+    var ch = childById(sel.value) || state.children[0];
+    return buildMessageFor(ch, {});
+  }
+
+  function renderMsg(){
+    if(msgMode === "all"){ renderMsgAll(); return; }
     var ta = document.getElementById("msgText");
     if(!ta) return;
     if(!msgEdited || !ta.value) ta.value = buildMessage();
@@ -2343,6 +2459,108 @@ html:not(.has-splash) #splash{display:none}
       html += '<option value="'+ch.id+'">'+esc(ch.name)+'</option>';
     });
     sel.innerHTML = html;
+  }
+
+  /* ---------- الرسائل: كل الأولياء ---------- */
+  function sentToday(){
+    if(!state.sent || typeof state.sent !== "object") state.sent = {};
+    var d = dayKey(today);
+    if(!state.sent[d] || typeof state.sent[d] !== "object") state.sent[d] = {};
+    if(!state.sent[d][tpl] || typeof state.sent[d][tpl] !== "object") state.sent[d][tpl] = {};
+    return state.sent[d][tpl];
+  }
+  function msgAllTemplate(){
+    var dummy = {id: "__all__", name: "«الاسم»", g: "", fee: 0, phone: ""};
+    return buildMessageFor(dummy, {amtText: "«المبلغ»"});
+  }
+  function msgAllText(){
+    var ta = document.getElementById("msgTextAll");
+    return ta ? ta.value : "";
+  }
+  function personalize(ch){
+    return String(msgAllText())
+      .replace(/«الاسم»/g, ch.name)
+      .replace(/«المبلغ»/g, egp(remainingOf(ch)));
+  }
+  function msgAllSkip(ch){
+    return (tpl === "late" && remainingOf(ch) <= 0);
+  }
+  function renderMsgAll(){
+    var ta = document.getElementById("msgTextAll");
+    if(ta && (!msgAllEdited || !ta.value)) ta.value = msgAllTemplate();
+    var list = document.getElementById("msgAllList");
+    if(!list) return;
+    var sent = sentToday(), done = 0, total = 0, html = "";
+    state.children.forEach(function(ch){
+      var skip = msgAllSkip(ch);
+      var num = digitsPhone(ch.phone);
+      var reach = (!skip && !!num);
+      var isSent = reach && !!sent[ch.id];
+      if(reach) total++;
+      if(isSent) done++;
+      var body = personalize(ch);
+      html += '<div class="row stack msgall-row' + (isSent ? ' is-sent' : '') + (skip ? ' is-skip' : '') + '">'
+        + '<div class="rtop">'
+        + '<div class="avatar">' + esc(initials(ch.name)) + '</div>'
+        + '<div class="rmain"><div class="rname">' + esc(ch.name) + '</div>'
+        + '<div class="rsub">' + (skip ? "دفع الشهر كله" : (num ? esc(ch.phone) : "مفيش رقم ولي أمر")) + '</div></div>'
+        + (skip
+            ? '<span class="pill paid">مش محتاج تذكير</span>'
+            : (num
+                ? '<a class="btn sm" target="_blank" rel="noopener" href="https://wa.me/' + num + '?text=' + encodeURIComponent(body) + '">واتساب</a>'
+                : '<span class="pill due">مفيش رقم</span>'))
+        + (reach ? '<button class="icon-btn' + (isSent ? ' ok' : '') + '" data-sent="' + ch.id + '">' + (isSent ? 'اتبعت ✓' : 'تم') + '</button>' : '')
+        + '</div></div>';
+    });
+    if(!state.children.length){
+      html = '<div class="empty">مفيش أطفال لسه.<br>أضف الأطفال من تاب <b>الأطفال</b> وبعدها ابعت للكل من هنا.</div>';
+    }
+    list.innerHTML = html;
+    var pr = document.getElementById("msgAllProgress");
+    if(pr){
+      pr.textContent = total ? (done + " من " + total + " اتبعتوا") : "—";
+      pr.className = "pill " + (total && done === total ? "paid" : "due");
+    }
+    var c = document.getElementById("msgAllCount");
+    if(c) c.textContent = state.children.length ? "(" + state.children.length + ")" : "";
+  }
+  function openNextMsg(){
+    var sent = sentToday();
+    for(var i = 0; i < state.children.length; i++){
+      var ch = state.children[i];
+      if(sent[ch.id]) continue;
+      if(msgAllSkip(ch)) continue;
+      var num = digitsPhone(ch.phone);
+      if(!num) continue;
+      window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(personalize(ch)), "_blank");
+      toast("فتحنا محادثة " + ch.name);
+      return;
+    }
+    toast("كل الأولياء اتبعتلهم النهاردة");
+  }
+  function copyAllMsgs(){
+    var parts = [];
+    state.children.forEach(function(ch){
+      if(!digitsPhone(ch.phone)) return;
+      parts.push("— " + ch.name + " —\n" + personalize(ch));
+    });
+    if(!parts.length){ toast("مفيش أرقام أولياء مسجلة"); return; }
+    var txt = parts.join("\n\n");
+    function done(){ toast("تم نسخ رسايل " + parts.length + " ولي أمر"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });
+    } else fallbackCopy(txt, done);
+  }
+  function setMsgMode(m){
+    msgMode = (m === "all") ? "all" : "one";
+    var one = document.getElementById("msgOne"), all = document.getElementById("msgAll");
+    if(one) one.hidden = (msgMode !== "one");
+    if(all) all.hidden = (msgMode !== "all");
+    var box = document.getElementById("msgMode");
+    if(box) box.querySelectorAll("button").forEach(function(b){
+      b.classList.toggle("on", b.getAttribute("data-mode") === msgMode);
+    });
+    if(msgMode === "all") renderMsgAll(); else renderMsg();
   }
 
   /* ---------- toast ---------- */
@@ -2449,21 +2667,22 @@ html:not(.has-splash) #splash{display:none}
     var m = (state.pay && state.pay[mk]) ? state.pay[mk] : null;
     return !!(m && m[id]);
   }
+  function repPaidAmountOf(mk, ch, fee){
+    return Math.min(Number(fee) || 0, paidAmountOf(ch.id, mk, fee));
+  }
   function repPayMethod(mk, id){
-    var m = (state.pay && state.pay[mk]) ? state.pay[mk] : null;
-    var v = m ? m[id] : null;
-    if(v === "cash" || v === "vf") return v;
-    return v ? "other" : null;
+    return payMethodOf(id, mk);
   }
   function repPaySplit(mk, kids){
     var out = {cash: 0, vf: 0, other: 0};
     (kids || []).forEach(function(ch){
-      var v = repPayMethod(mk, ch.id);
-      if(!v) return;
-      var a = repFeeOf(mk, ch);
-      if(v === "cash") out.cash += a;
-      else if(v === "vf") out.vf += a;
-      else out.other += a;
+      var f = repFeeOf(mk, ch);
+      payEntriesOf(ch.id, mk).forEach(function(p){
+        var a = (p.a === null || p.a === undefined) ? f : (Number(p.a) || 0);
+        if(p.m === "cash") out.cash += a;
+        else if(p.m === "vf") out.vf += a;
+        else out.other += a;
+      });
     });
     return out;
   }
@@ -2691,14 +2910,16 @@ html:not(.has-splash) #splash{display:none}
 
     var feeTotal = 0, feePaid = 0, feeRows = [], partTot = {reg: 0, uni: 0, tui: 0}, unsplitTotal = 0;
     kids.forEach(function(ch){
-      var amt = repFeeOf(mk, ch), paid = repPaidOf(mk, ch.id);
+      var amt = repFeeOf(mk, ch), got = repPaidAmountOf(mk, ch, amt), left = Math.max(0, amt - got);
       var sp = splitOf(ch.id, mk);
-      feeTotal += amt; if(paid) feePaid += amt;
+      feeTotal += amt; feePaid += got;
       if(sp){ partTot.reg += sp.reg; partTot.uni += sp.uni; partTot.tui += sp.tui; }
       else unsplitTotal += amt;
       var pmk = repPayMethod(mk, ch.id);
-      feeRows.push([ch.name, repGender(ch), M(amt), paid ? "مدفوع" : "متأخر",
-                    paid ? (pmk ? PAY_LABEL[pmk] : "—") : "",
+      feeRows.push([ch.name, repGender(ch), M(amt),
+                    left <= 0 ? "مدفوع" : (got > 0 ? "مدفوع جزئي" : "متأخر"),
+                    M(got), M(left),
+                    got > 0 ? (pmk ? PAY_LABEL[pmk] : "—") : "",
                     sp ? M(sp.reg) : "", sp ? M(sp.uni) : "", sp ? M(sp.tui) : "",
                     M(Number(ch.fee) || 0), amt === (Number(ch.fee) || 0) ? "" : "متعدل الشهر ده"]);
     });
@@ -2776,19 +2997,19 @@ html:not(.has-splash) #splash{display:none}
     sheets.push({name: "مواعيد العاملين", freeze: 1, cols: [13, 11, 24, 16, 12, 12, 13], rows: tSheet});
 
     /* 4) الفواتير */
-    var feeSheet = [[B("الطفل"), B("ولد/بنت"), B("المبلغ المطلوب"), B("الحالة"), B("طريقة الدفع"),
+    var feeSheet = [[B("الطفل"), B("ولد/بنت"), B("المبلغ المطلوب"), B("الحالة"), B("المدفوع"), B("المتبقي"), B("طريقة الدفع"),
                      B("رسوم التسجيل"), B("الزي"), B("المصاريف الدراسية"),
                      B("المبلغ الشهري"), B("ملاحظة")]];
     feeRows.forEach(function(r){ feeSheet.push(r); });
-    feeSheet.push([B("الإجمالي"), "", MB(feeTotal), "", "", MB(partTot.reg), MB(partTot.uni), MB(partTot.tui), "", ""]);
-    feeSheet.push([B("اتحصّل"), "", MB(feePaid), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("منه كاش"), "", MB(feeSplit.cash), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("منه فودافون كاش"), "", MB(feeSplit.vf), "", "", "", "", "", "", ""]);
-    if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", MB(feeSplit.other), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("متأخر"), "", MB(feeTotal - feePaid), "", "", "", "", "", "", ""]);
-    if(unsplitTotal) feeSheet.push([B("من غير تقسيم"), "", MB(unsplitTotal), "", "", "", "", "", "", ""]);
-    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", "", ""]);
-    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 10, 14, 14, 12, 17, 15, 20], rows: feeSheet});
+    feeSheet.push([B("الإجمالي"), "", MB(feeTotal), "", MB(feePaid), MB(feeTotal - feePaid), "", MB(partTot.reg), MB(partTot.uni), MB(partTot.tui), "", ""]);
+    feeSheet.push([B("اتحصّل"), "", "", "", MB(feePaid), "", "", "", "", "", "", ""]);
+    feeSheet.push([B("منه كاش"), "", "", "", MB(feeSplit.cash), "", "", "", "", "", "", ""]);
+    feeSheet.push([B("منه فودافون كاش"), "", "", "", MB(feeSplit.vf), "", "", "", "", "", "", ""]);
+    if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", "", "", MB(feeSplit.other), "", "", "", "", "", "", ""]);
+    feeSheet.push([B("متأخر"), "", "", "", "", MB(feeTotal - feePaid), "", "", "", "", "", ""]);
+    if(unsplitTotal) feeSheet.push([B("من غير تقسيم"), "", MB(unsplitTotal), "", "", "", "", "", "", "", "", ""]);
+    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", "", "", "", ""]);
+    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 12, 12, 12, 14, 14, 12, 17, 15, 20], rows: feeSheet});
 
     /* 5) المصروفات */
     var expSheet = [[B("التاريخ"), B("النوع"), B("البيان"), B("المبلغ")]];
@@ -2853,7 +3074,7 @@ html:not(.has-splash) #splash{display:none}
     kids.forEach(function(ch){
       var a = repFeeOf(mk, ch);
       total += a;
-      if(repPaidOf(mk, ch.id)) paid += a;
+      paid += repPaidAmountOf(mk, ch, a);
     });
     var exps = repExpenses(mk);
     var expTotal = 0;
@@ -2970,7 +3191,9 @@ html:not(.has-splash) #splash{display:none}
       openPaySheet(id); return;
     } else if(act==="unpay"){
       delete todayPay()[id];
-      toast("تم إلغاء الدفع");
+      renderExp();
+      renderRep();
+      toast("تم إلغاء دفع الشهر للطفل");
     }
     save();
     renderAtt();
@@ -3045,6 +3268,34 @@ html:not(.has-splash) #splash{display:none}
     if(e.key === "Enter") saveSheet();
   });
 
+  document.getElementById("msgMode").addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-mode]");
+    if(b) setMsgMode(b.getAttribute("data-mode"));
+  });
+  document.getElementById("tplChipsAll").addEventListener("click", function(ev){
+    var c = ev.target.closest(".chip");
+    if(!c) return;
+    tpl = c.getAttribute("data-tpl");
+    msgAllEdited = false;
+    document.getElementById("tplChipsAll").querySelectorAll(".chip").forEach(function(x){ x.classList.toggle("on", x === c); });
+    document.querySelectorAll("#tplChips .chip").forEach(function(x){ x.classList.toggle("on", x.getAttribute("data-tpl") === tpl); });
+    renderMsgAll();
+  });
+  document.getElementById("msgTextAll").addEventListener("input", function(){ msgAllEdited = true; });
+  document.getElementById("resetMsgAllBtn").addEventListener("click", function(){
+    msgAllEdited = false; renderMsgAll(); toast("رجّعنا النص الأصلي");
+  });
+  document.getElementById("copyAllBtn").addEventListener("click", copyAllMsgs);
+  document.getElementById("nextBtn").addEventListener("click", openNextMsg);
+  document.getElementById("msgAllList").addEventListener("click", function(ev){
+    var b = ev.target.closest("[data-sent]");
+    if(!b) return;
+    var id = b.getAttribute("data-sent");
+    var sent = sentToday();
+    if(sent[id]) delete sent[id]; else sent[id] = true;
+    save();
+    renderMsgAll();
+  });
   document.getElementById("tplChips").addEventListener("click", function(ev){
     var c = ev.target.closest(".chip");
     if(!c) return;
