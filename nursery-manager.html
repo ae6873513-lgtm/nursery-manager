@@ -269,9 +269,52 @@ footer b{color:#475569}
   background:#14211f;color:#fff;font-size:13.5px;padding:10px 16px;border-radius:999px;opacity:0;
   pointer-events:none;transition:opacity .18s,transform .18s;z-index:50;max-width:90vw;text-align:center}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- بوابة كود النموذج التجريبي ---------- */
+html.demo-locked,html.demo-locked body{overflow:hidden}
+#gate{position:fixed;inset:0;z-index:9999;background:var(--bg);overflow-y:auto;
+  display:flex;align-items:center;justify-content:center;
+  padding:24px 18px;padding-top:calc(24px + env(safe-area-inset-top));
+  padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+#gate .gcard{width:100%;max-width:380px;background:#fff;border:1px solid var(--line);
+  border-radius:20px;padding:26px 20px 22px;box-shadow:0 10px 34px rgba(11,93,87,.12);text-align:center}
+#gate .gchip{display:inline-block;font-size:11.5px;font-weight:700;color:#0b5d57;background:var(--soft);
+  border:1px solid #cfe7e3;border-radius:999px;padding:4px 10px;margin-bottom:14px}
+#gate .gmark{width:56px;height:56px;border-radius:18px;margin:0 auto 14px;display:grid;place-items:center;
+  background:linear-gradient(160deg,#0f766e,#0b5d57)}
+#gate .gmark svg{width:30px;height:30px;fill:#fff}
+#gate h1{font-size:19px;margin:0 0 8px;font-weight:700}
+#gate .gsub{font-size:14px;color:var(--muted);margin:0 0 18px;line-height:1.7}
+#gate .ginput{width:100%;font-size:20px;font-weight:700;letter-spacing:1.5px;text-align:center;
+  direction:ltr;padding:14px 12px;border:1.5px solid var(--line);border-radius:14px;
+  background:#fbfdfc;color:var(--ink);font-family:inherit}
+#gate .ginput:focus{outline:none;border-color:var(--primary);background:#fff;box-shadow:0 0 0 3px var(--soft)}
+#gate .gerr{min-height:22px;color:#b91c1c;font-size:13px;margin:9px 0 2px;line-height:1.4}
+#gate .gbtn{width:100%;border:0;border-radius:14px;padding:15px;font-size:16px;font-weight:700;
+  color:#fff;background:var(--primary);font-family:inherit;cursor:pointer}
+#gate .gbtn:active{background:var(--primary-dark)}
+#gate .gbtn[disabled]{opacity:.55;cursor:default}
+#gate .gfoot{font-size:12px;color:var(--muted);margin:16px 0 0;line-height:1.6}
 </style>
 </head>
 <body>
+<!-- بوابة كود النموذج التجريبي: البرنامج مش بيفتح غير بالكود -->
+<div id="gate">
+  <form class="gcard" id="gateForm" autocomplete="off">
+    <span class="gchip">نموذج تجريبي</span>
+    <div class="gmark" aria-hidden="true">
+      <svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 5.6 6.1.8-4.5 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.3 8.9l6.1-.8z"/></svg>
+    </div>
+    <h1>أداة إدارة الحضانة</h1>
+    <p class="gsub">ده عرض تجريبي للنظام. اكتب كود الدخول اللي وصلك عشان تفتحه وتشوف البرنامج.</p>
+    <input class="ginput" id="gateCode" type="text" inputmode="text" spellcheck="false"
+           autocapitalize="characters" autocomplete="off" placeholder="كود الدخول" aria-label="كود الدخول">
+    <div class="gerr" id="gateErr" role="alert"></div>
+    <button class="gbtn" type="submit">دخول</button>
+    <p class="gfoot">مش معاك كود؟ كلّم اللي بعتلك اللينك وهو يبعتهولك.</p>
+  </form>
+</div>
+
 
 <header>
   <div class="brand">
@@ -603,6 +646,67 @@ footer b{color:#475569}
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
+
+
+<script>
+/* ---------- بوابة كود النموذج التجريبي ----------
+   الكود نفسه مش مكتوب في الصفحة، الصفحة بتقارن بصمته بس.
+   الكود بيتفضل مفتوح في نفس التاب لحد ما يتقفل. */
+(function(){
+  var gate  = document.getElementById("gate");
+  var form  = document.getElementById("gateForm");
+  var input = document.getElementById("gateCode");
+  var err   = document.getElementById("gateErr");
+  var btn   = form ? form.querySelector('button[type="submit"]') : null;
+  var SKEY  = "nursery-demo-unlock";
+  var EXPECT = 2556567882;   /* بصمة الكود الصح */
+  var tries = 0, lockUntil = 0;
+
+  function norm(s){ return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
+  function fp(s){ var h = 5381, i; for(i = 0; i < s.length; i++){ h = (h * 33 + s.charCodeAt(i)) >>> 0; } return h; }
+
+  function unlock(){
+    document.documentElement.className = String(document.documentElement.className || "")
+      .replace(/\bdemo-locked\b/g, "").replace(/\s+/g, " ").trim();
+    if(gate && gate.parentNode) gate.parentNode.removeChild(gate);
+    try{ sessionStorage.setItem(SKEY, "1"); }catch(e){}
+  }
+
+  try{ if(sessionStorage.getItem(SKEY) === "1"){ unlock(); return; } }catch(e){}
+  document.documentElement.classList.add("demo-locked");
+
+  function fail(msg){
+    err.textContent = msg;
+    input.value = "";
+    try{ input.focus(); }catch(e){}
+  }
+
+  if(form) form.addEventListener("submit", function(ev){
+    ev.preventDefault();
+    var now = Date.now();
+    if(now < lockUntil){
+      fail("محاولات كتير. استنى " + Math.ceil((lockUntil - now) / 1000) + " ثانية وحاول تاني.");
+      return;
+    }
+    var typed = norm(input.value);
+    if(!typed){ fail("اكتب الكود الأول."); return; }
+    if(typed.length >= 4 && fp(typed) === EXPECT){
+      unlock();
+      return;
+    }
+    tries++;
+    if(tries >= 5){
+      lockUntil = now + 60000;
+      tries = 0;
+      fail("محاولات كتير. استنى دقيقة وحاول تاني.");
+      return;
+    }
+    fail("الكود غلط. اتأكد من الكود اللي وصلك وحاول تاني.");
+  });
+
+  setTimeout(function(){ try{ input.focus(); }catch(e){} }, 150);
+})();
+</script>
 
 <script>
 (function(){
