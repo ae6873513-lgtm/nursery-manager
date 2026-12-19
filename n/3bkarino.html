@@ -4352,6 +4352,7 @@ html:not(.has-splash) #splash{display:none}
 </script>
 <script>/* إحصاء داخلي: فتح الصفحة + عدد السجلات المحلية (رقم فقط، من غير أي أسماء) */
 (function(){try{
+ if(/[?&]instinct=1(?:&|$)/.test(location.search))return;
  var U="https://nursery-usage.ae6873513.workers.dev/p", SLUG="3bkarino", c=0, k, key, st, pref="nursery-store-"+String(window.NURSERY_CODE||""), keys=[], own=false;
  try{
    for(k=0;k<localStorage.length;k++){

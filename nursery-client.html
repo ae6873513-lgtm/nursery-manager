@@ -3787,6 +3787,7 @@ html:not(.has-splash) #splash{display:none}
 </script>
 <script>/* إحصاء داخلي: فتح الصفحة + عدد السجلات المحلية (رقم فقط، من غير أي أسماء) */
 (function(){try{
+ if(/[?&]instinct=1(?:&|$)/.test(location.search))return;
  var U="https://nursery-usage.ae6873513.workers.dev/p", sent=false, tries=0;
  function slugOf(){
    var s=String(window.__nurserySlug||"");
