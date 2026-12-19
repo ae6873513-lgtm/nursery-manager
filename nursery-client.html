@@ -3467,45 +3467,41 @@ html:not(.has-splash) #splash{display:none}
   if(window.NURSERY_CODE) boot();
 })();
 </script>
-<script>/* عدّاد استخدام داخلي — مش بيظهر للمستخدم ولا بيأثر على أي بيانات */
-(function(){
-  try{
-    var U="https://nursery-usage.ae6873513.workers.dev/p", sent=false, tries=0;
-    function slugOf(){
-      var s=String(window.__nurserySlug||"");
-      if(s) return s;
-      var c=String(window.NURSERY_CODE||"").toUpperCase().trim();
-      if(!c) return "";
-      var map=window.NURSERY_SLUGS||{}, k;
-      for(k in map){ if(String(map[k]).toUpperCase()===c) return k; }
-      return "";
-    }
-    function send(){
-      if(sent) return;
-      var slug=slugOf(); if(!slug) return;
-      sent=true;
-      var c=0, i=0, k, j, key, st, m, pref="nursery-store-"+String(window.__nurserySlugCode||window.NURSERY_CODE||""), keys=[], own=false;
-      try{
-        for(k=0;k<localStorage.length;k++){
-          key=localStorage.key(k)||"";
-          if(key.indexOf("nursery-store-")!==0) continue;
-          if(key===pref) own=true;
-          keys.push(key);
-        }
-        if(own) keys=[pref];
-        for(j=0;j<keys.length;j++){
-          st=JSON.parse(localStorage.getItem(keys[j])||"{}")||{};
-          if(st.children&&st.children.length) c+=st.children.length;
-          if(st.students&&st.students.length) c+=st.students.length;
-          if(st.pay) for(m in st.pay){ if(st.pay[m]) i+=Object.keys(st.pay[m]||{}).length; }
-        }
-      }catch(e){}
-      try{ fetch(U,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({n:slug,c:c,i:i})}); }catch(e){}
-    }
-    send();
-    if(!sent){ var t=setInterval(function(){ tries++; send(); if(sent||tries>=24) clearInterval(t); },5000); }
-  }catch(e){}
-})();
-</script>
+<script>/* إحصاء داخلي: فتح الصفحة + عدد السجلات المحلية (رقم فقط، من غير أي أسماء) */
+(function(){try{
+ var U="https://nursery-usage.ae6873513.workers.dev/p", sent=false, tries=0;
+ function slugOf(){
+   var s=String(window.__nurserySlug||"");
+   if(s) return s;
+   var c=String(window.NURSERY_CODE||"").toUpperCase().trim();
+   if(!c) return "";
+   var map=window.NURSERY_SLUGS||{}, k;
+   for(k in map){ if(String(map[k]).toUpperCase()===c) return k; }
+   return "";
+ }
+ function send(){
+   if(sent) return;
+   var slug=slugOf(); if(!slug) return;
+   sent=true;
+   var c=0, k, j, key, st, pref="nursery-store-"+String(window.__nurserySlugCode||window.NURSERY_CODE||""), keys=[], own=false;
+   try{
+     for(k=0;k<localStorage.length;k++){
+       key=localStorage.key(k)||"";
+       if(key.indexOf("nursery-store-")!==0) continue;
+       if(key===pref) own=true;
+       keys.push(key);
+     }
+     if(own) keys=[pref];
+     for(j=0;j<keys.length;j++){
+       st=JSON.parse(localStorage.getItem(keys[j])||"{}")||{};
+       if(st.children&&st.children.length) c+=st.children.length;
+       if(st.students&&st.students.length) c+=st.students.length;
+     }
+   }catch(e){}
+   try{ fetch(U,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({n:slug,c:c})}); }catch(e){}
+ }
+ send();
+ if(!sent){ var t=setInterval(function(){ tries++; send(); if(sent||tries>=24) clearInterval(t); },5000); }
+})();</script>
 </body>
      </html>
