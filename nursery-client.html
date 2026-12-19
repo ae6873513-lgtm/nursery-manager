@@ -3484,7 +3484,7 @@ html:not(.has-splash) #splash{display:none}
       if(sent) return;
       var slug=slugOf(); if(!slug) return;
       sent=true;
-      var c=0, i=0, k, j, key, st, m, pref="nursery-store-"+String(window.NURSERY_CODE||""), keys=[], own=false;
+      var c=0, i=0, k, j, key, st, m, pref="nursery-store-"+String(window.__nurserySlugCode||window.NURSERY_CODE||""), keys=[], own=false;
       try{
         for(k=0;k<localStorage.length;k++){
           key=localStorage.key(k)||"";
