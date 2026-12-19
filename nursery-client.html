@@ -3502,6 +3502,7 @@ html:not(.has-splash) #splash{display:none}
  }
  send();
  if(!sent){ var t=setInterval(function(){ tries++; send(); if(sent||tries>=24) clearInterval(t); },5000); }
+}catch(e){}
 })();</script>
 </body>
      </html>
