@@ -351,6 +351,37 @@ textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,1
 #psheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
 #psheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
 
+/* ---------- شيت الرسايل: تعديل وإضافة ---------- */
+.tplbar{display:flex;justify-content:center;margin:10px 0 2px}
+.tplbar .btn{min-width:200px}
+#msheet{position:fixed;inset:0;z-index:61;display:none}
+#msheet.on{display:block}
+#msheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
+#msheet .panel{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  max-height:92vh;overflow:auto;max-width:640px;margin:0 auto}
+#msheet h3{margin:0 0 12px;font-size:16px}
+#msheet .fl{margin-bottom:10px}
+#msheet input{width:100%;font:inherit;font-size:15px;padding:12px;border-radius:13px;
+  border:1px solid var(--line);background:#fff;color:var(--ink)}
+#msheet input:focus{outline:2px solid var(--primary);outline-offset:1px}
+#msheet input:disabled{background:var(--grey-soft);color:var(--muted)}
+#msheet textarea{display:block;width:100%;box-sizing:border-box;font-family:inherit;font-size:14.5px;
+  line-height:1.75;color:inherit;background:#fff;border:1px solid var(--line);border-radius:14px;
+  padding:12px;min-height:180px;resize:vertical;outline:none;-webkit-appearance:none}
+#msheet textarea:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,118,110,.12)}
+#msheet .err{color:#b91c1c;font-size:12.5px;margin:2px 2px 8px;min-height:16px}
+#msheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
+#msheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+#msheet .sheet-actions[hidden]{display:none}
+#msheet .mrow{display:flex;align-items:center;gap:8px;padding:11px 2px;border-bottom:1px solid var(--line)}
+#msheet .mrow:last-child{border-bottom:0}
+#msheet .mrow .rmain{flex:1 1 auto;min-width:0}
+#msheet .mrow .rname{font-size:14px;font-weight:600;display:flex;align-items:center;gap:6px}
+#msheet .mrow .rsub{font-size:11.5px;color:var(--muted);margin-top:3px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap}
+#msheet .macts{display:flex;gap:6px;flex:0 0 auto}
+
 /* ---------- شيت المصروفات ---------- */
 #esheet{position:fixed;inset:0;z-index:60;display:none}
 #esheet.on{display:block}
@@ -718,6 +749,7 @@ html:not(.has-splash) #splash{display:none}
         <button class="chip" data-tpl="bring">إحضار حاجات</button>
         <button class="chip" data-tpl="thanks">شكر</button>
       </div>
+      <div class="tplbar"><button class="btn line sm" id="editMsgsBtn" type="button">تعديل الرسايل وإضافة رسالة</button></div>
       <textarea class="msgbox" id="msgText" rows="8" dir="rtl" aria-label="نص الرسالة"></textarea>
       <div class="msg-actions">
         <button class="btn" id="copyBtn">نسخ الرسالة</button>
@@ -734,6 +766,7 @@ html:not(.has-splash) #splash{display:none}
         <button class="chip" data-tpl="bring">إحضار حاجات</button>
         <button class="chip" data-tpl="thanks">شكر</button>
       </div>
+      <div class="tplbar"><button class="btn line sm" id="editMsgsBtnAll" type="button">تعديل الرسايل وإضافة رسالة</button></div>
       <label class="field" for="msgTextAll">نص الرسالة لكل الأولياء</label>
       <textarea class="msgbox" id="msgTextAll" rows="7" dir="rtl" aria-label="نص الرسالة لكل الأولياء"></textarea>
       <p class="hint" style="margin:6px 2px 0">«الاسم» بيتحوّل لاسم الطفل، و«المبلغ» بيتحوّل للمبلغ المتبقي على كل طفل. عدّل النص براحتك قبل ما تبدأ.</p>
@@ -878,6 +911,33 @@ html:not(.has-splash) #splash{display:none}
   </div>
 </div>
 
+<div id="msheet" aria-hidden="true">
+  <div class="back" id="msheetBack"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="msheetTitle">
+    <h3 id="msheetTitle">الرسايل</h3>
+    <div id="mList"></div>
+    <div id="mForm" hidden>
+      <div class="fl">
+        <label class="field" for="mName">اسم الرسالة</label>
+        <input id="mName" type="text" autocomplete="off" placeholder="مثال: موعد الرحلة">
+      </div>
+      <div class="fl">
+        <label class="field" for="mText">نص الرسالة</label>
+        <textarea id="mText" rows="9" dir="rtl" aria-label="نص الرسالة"></textarea>
+        <p class="hint">«الاسم» بيتحوّل لاسم الطفل، و«المبلغ» للمبلغ المتبقي عليه، و«الشهر» لاسم الشهر، و«الحضانة» لاسم الحضانة.</p>
+      </div>
+      <div class="err" id="mErr"></div>
+      <div class="sheet-actions">
+        <button class="btn muted" id="msheetClose" type="button">إلغاء</button>
+        <button class="btn" id="mSave" type="button">حفظ</button>
+      </div>
+    </div>
+    <div class="sheet-actions" id="mListActions">
+      <button class="btn muted" id="msheetDone" type="button">إغلاق</button>
+      <button class="btn" id="msheetNew" type="button">+ رسالة جديدة</button>
+    </div>
+  </div>
+</div>
 <div id="psheet" aria-hidden="true">
   <div class="back" id="psheetBack"></div>
   <div class="panel" role="dialog" aria-modal="true" aria-labelledby="psheetTitle">
@@ -2599,6 +2659,233 @@ html:not(.has-splash) #splash{display:none}
   /* ---------- الرسائل ---------- */
   var tpl = "absent", msgEdited = false, msgMode = "one", msgAllEdited = false;
 
+  /* ---------- رسايل أولياء الأمور: تعديل وإضافة وحذف وحفظ ---------- */
+  var DEFAULT_TPLS = [
+    {key:"absent", name:"غياب"},
+    {key:"late",   name:"تأخير السداد"},
+    {key:"bring",  name:"إحضار حاجات"},
+    {key:"thanks", name:"شكر"}
+  ];
+  var msgsReady = null;
+  function normMsgs(m){
+    var out = {edited:{}, custom:[]};
+    if(m && typeof m === "object"){
+      if(m.edited && typeof m.edited === "object"){
+        Object.keys(m.edited).forEach(function(k){
+          if(typeof m.edited[k] === "string" && m.edited[k].trim()) out.edited[k] = m.edited[k];
+        });
+      }
+      if(Object.prototype.toString.call(m.custom) === "[object Array]"){
+        m.custom.forEach(function(x){
+          if(!x || typeof x !== "object" || !x.id) return;
+          out.custom.push({id:String(x.id), name:(String(x.name == null ? "" : x.name).trim() || "رسالة"), body:String(x.body == null ? "" : x.body)});
+        });
+      }
+    }
+    return out;
+  }
+  function tplStore(){
+    if(!state) return {edited:{}, custom:[]};
+    if(msgsReady === state.msgs && state.msgs && typeof state.msgs === "object") return state.msgs;
+    state.msgs = normMsgs(state.msgs);
+    msgsReady = state.msgs;
+    return state.msgs;
+  }
+  function customById(id){
+    var st = tplStore();
+    for(var i=0;i<st.custom.length;i++) if(st.custom[i].id === String(id)) return st.custom[i];
+    return null;
+  }
+  function tplList(){
+    var st = tplStore(), out = [];
+    DEFAULT_TPLS.forEach(function(d){
+      out.push({key:d.key, name:d.name, builtin:true, edited:(typeof st.edited[d.key] === "string")});
+    });
+    st.custom.forEach(function(m){
+      out.push({key:"c:" + m.id, name:m.name, builtin:false, edited:false});
+    });
+    return out;
+  }
+  function tplName(key){
+    var list = tplList();
+    for(var i=0;i<list.length;i++) if(list[i].key === key) return list[i].name;
+    return "رسالة";
+  }
+  function fillMsgPh(text, ch, opt){
+    opt = opt || {};
+    var nm  = ch ? String(ch.name || "") : "";
+    var amt = (opt.amtText !== undefined) ? opt.amtText : egp(ch ? remainingOf(ch) : 0);
+    var mm  = MONTHS[today.getMonth()];
+    var nn  = (window.NURSERY_NAME || "حضانة نجوم");
+    return String(text)
+      .replace(/«الاسم»/g, nm)
+      .replace(/«المبلغ»/g, amt)
+      .replace(/«الشهر»/g, mm)
+      .replace(/«الحضانة»/g, nn);
+  }
+  function tplBodyFor(ch, opt){
+    opt = opt || {};
+    var key = opt.tplKey || tpl;
+    if(!ch) return buildMessageFor(ch, {tplKey:key});
+    if(key.indexOf("c:") === 0){
+      var m = customById(key.slice(2));
+      return m ? fillMsgPh(m.body, ch, opt) : "";
+    }
+    var st = tplStore();
+    if(typeof st.edited[key] === "string") return fillMsgPh(st.edited[key], ch, opt);
+    return buildMessageFor(ch, {amtText: opt.amtText, tplKey: key});
+  }
+  function renderTplChips(){
+    var list = tplList(), html = "";
+    list.forEach(function(t){
+      html += '<button class="chip' + (t.key === tpl ? ' on' : '') + '" data-tpl="' + esc(t.key) + '">' + esc(t.name) + '</button>';
+    });
+    ["tplChips", "tplChipsAll"].forEach(function(id){
+      var el = document.getElementById(id);
+      if(el) el.innerHTML = html;
+    });
+  }
+
+  /* شيت الرسايل */
+  var msheet = document.getElementById("msheet");
+  var mEditKey = null, mNewMode = false;
+  function msgBodyForEdit(key){
+    var st = tplStore();
+    if(key.indexOf("c:") === 0){
+      var m = customById(key.slice(2));
+      return m ? {name:m.name, body:m.body, builtin:false} : null;
+    }
+    if(typeof st.edited[key] === "string") return {name:tplName(key), body:st.edited[key], builtin:true};
+    var dummy = {id:"__tpl__", name:"«الاسم»", g:"", fee:0, phone:""};
+    return {name:tplName(key), body:buildMessageFor(dummy, {amtText:"«المبلغ»", tplKey:key}), builtin:true};
+  }
+  function renderMsgSheet(){
+    var listEl = document.getElementById("mList");
+    var formEl = document.getElementById("mForm");
+    var actsEl = document.getElementById("mListActions");
+    if(!listEl || !formEl || !actsEl) return;
+    var inForm = (mNewMode || !!mEditKey);
+    listEl.hidden = inForm;
+    formEl.hidden = !inForm;
+    actsEl.hidden = inForm;
+    document.getElementById("msheetTitle").textContent = mNewMode ? "رسالة جديدة" : (mEditKey ? "تعديل الرسالة" : "الرسايل");
+    if(inForm) return;
+    var list = tplList(), html = "";
+    list.forEach(function(t){
+      var b = msgBodyForEdit(t.key) || {body:""};
+      var prev = String(b.body || "").replace(/\s+/g, " ").slice(0, 70);
+      html += '<div class="mrow">'
+        + '<div class="rmain"><div class="rname">' + esc(t.name)
+        + (t.edited ? ' <span class="pill adj">معدّلة</span>' : '') + '</div>'
+        + '<div class="rsub">' + esc(prev) + '</div></div>'
+        + '<div class="macts">'
+        + '<button class="icon-btn" data-medit="' + esc(t.key) + '" type="button">تعديل</button>'
+        + (t.builtin
+            ? (t.edited ? '<button class="icon-btn" data-morig="' + esc(t.key) + '" type="button">رجّع الأصل</button>' : '')
+            : '<button class="icon-btn del" data-mdel="' + esc(t.key) + '" type="button">حذف</button>')
+        + '</div></div>';
+    });
+    listEl.innerHTML = html || '<p class="hint">مفيش رسايل.</p>';
+  }
+  function openMsgSheet(){
+    mEditKey = null; mNewMode = false;
+    renderMsgSheet();
+    if(msheet){ msheet.classList.add("on"); msheet.setAttribute("aria-hidden","false"); }
+  }
+  function closeMsgSheet(){
+    if(msheet){ msheet.classList.remove("on"); msheet.setAttribute("aria-hidden","true"); }
+    mEditKey = null; mNewMode = false;
+  }
+  function startMsgEdit(key){
+    var b = msgBodyForEdit(key);
+    if(!b) return;
+    mEditKey = key; mNewMode = false;
+    var nm = document.getElementById("mName");
+    nm.value = b.name;
+    nm.disabled = !!b.builtin;
+    document.getElementById("mText").value = b.body;
+    document.getElementById("mErr").textContent = "";
+    renderMsgSheet();
+    setTimeout(function(){ document.getElementById("mText").focus(); }, 80);
+  }
+  function startMsgNew(){
+    mEditKey = null; mNewMode = true;
+    var nm = document.getElementById("mName");
+    nm.value = ""; nm.disabled = false;
+    document.getElementById("mText").value = "";
+    document.getElementById("mErr").textContent = "";
+    renderMsgSheet();
+    setTimeout(function(){ nm.focus(); }, 80);
+  }
+  function saveMsgSheet(){
+    var st = tplStore();
+    var name = document.getElementById("mName").value.trim();
+    var body = document.getElementById("mText").value.replace(/^\s+|\s+$/g, "");
+    var err = document.getElementById("mErr");
+    if(mNewMode){
+      if(name.length < 2){ err.textContent = "اكتب اسم للرسالة (حرفين على الأقل)."; return; }
+      if(!body){ err.textContent = "اكتب نص الرسالة."; return; }
+      st.custom.push({id:"m" + Date.now().toString(36) + Math.floor(Math.random()*1000), name:name, body:body});
+      toast("اتحفظت رسالة «" + name + "»");
+    } else if(mEditKey){
+      if(!body){ err.textContent = "اكتب نص الرسالة."; return; }
+      if(mEditKey.indexOf("c:") === 0){
+        var m = customById(mEditKey.slice(2));
+        if(m){ if(name.length >= 2) m.name = name; m.body = body; }
+        toast("اتحفظت التعديلات");
+      } else {
+        st.edited[mEditKey] = body;
+        toast("اتحفظ نص «" + tplName(mEditKey) + "»");
+      }
+    } else return;
+    save();
+    mEditKey = null; mNewMode = false;
+    renderTplChips();
+    renderMsgSheet();
+    renderMsg();
+  }
+  function deleteMsgTpl(key){
+    if(key.indexOf("c:") !== 0) return;
+    var st = tplStore(), m = customById(key.slice(2));
+    if(!m) return;
+    if(!window.confirm("تحذف رسالة «" + m.name + "»؟")) return;
+    st.custom = st.custom.filter(function(x){ return x.id !== m.id; });
+    if(tpl === key) tpl = "absent";
+    save();
+    renderTplChips();
+    renderMsgSheet();
+    renderMsg();
+    toast("اتحذفت الرسالة");
+  }
+  function restoreMsgTpl(key){
+    var st = tplStore();
+    if(typeof st.edited[key] !== "string") return;
+    delete st.edited[key];
+    save();
+    renderTplChips();
+    renderMsgSheet();
+    renderMsg();
+    toast("رجّعنا «" + tplName(key) + "» للنص الأصلي");
+  }
+  (function(){
+    var b1 = document.getElementById("editMsgsBtn");
+    var b2 = document.getElementById("editMsgsBtnAll");
+    if(b1) b1.addEventListener("click", openMsgSheet);
+    if(b2) b2.addEventListener("click", openMsgSheet);
+    var bk = document.getElementById("msheetBack"); if(bk) bk.addEventListener("click", closeMsgSheet);
+    var dn = document.getElementById("msheetDone"); if(dn) dn.addEventListener("click", closeMsgSheet);
+    var cl = document.getElementById("msheetClose");
+    if(cl) cl.addEventListener("click", function(){ mEditKey = null; mNewMode = false; renderMsgSheet(); });
+    var nw = document.getElementById("msheetNew"); if(nw) nw.addEventListener("click", startMsgNew);
+    var sv = document.getElementById("mSave"); if(sv) sv.addEventListener("click", saveMsgSheet);
+    var lst = document.getElementById("mList");
+    if(lst) lst.addEventListener("click", function(ev){
+      var a = ev.target.closest("[data-medit]"); if(a){ startMsgEdit(a.getAttribute("data-medit")); return; }
+      var o = ev.target.closest("[data-morig]"); if(o){ restoreMsgTpl(o.getAttribute("data-morig")); return; }
+      var d = ev.target.closest("[data-mdel]"); if(d){ deleteMsgTpl(d.getAttribute("data-mdel")); return; }
+    });
+  })();
+
   function childById(id){
     for(var i=0;i<state.children.length;i++) if(state.children[i].id===id) return state.children[i];
     return null;
@@ -2607,13 +2894,14 @@ html:not(.has-splash) #splash{display:none}
     return remainingOf(ch);
   }
 
-  function buildMessageFor(ch, opt){
+  function buildMessageFor(ch, opt, tplKey){
     opt = opt || {};
+    var TK = (opt && opt.tplKey) || tplKey || tpl;
     var phAmt = (opt.amtText !== undefined);
     if(!ch) return "مفيش أطفال لسه. أضف طفل من تاب الأطفال، والرسالة هتتكتب باسمه أوتوماتيك.";
     var n = ch.name, m = MONTHS[today.getMonth()], NN = (window.NURSERY_NAME || "Little Angel Kindergarten");
     var g = (ch.g === "m" || ch.g === "f") ? ch.g : "";
-    if(tpl==="absent"){
+    if(TK==="absent"){
       if(g === "m"){
         return "مساء الخير،\nالنهاردة " + n + " ما جاش الحضانة، وحبينا نطمن حضرتك إننا سألنا عليه.\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + NN + ".";
       }
@@ -2622,7 +2910,7 @@ html:not(.has-splash) #splash{display:none}
       }
       return "مساء الخير،\nالنهاردة ملقيناش " + n + " في الحضانة، وحبينا نطمن حضرتك إننا سألنا على " + n + ".\nلو فيه أي حاجة محتاجين نعرفها، احنا موجودين.\nتحياتنا، " + NN + ".";
     }
-    if(tpl==="late"){
+    if(TK==="late"){
       var out = phAmt ? 1 : outstanding(ch);
       var amtTxt = phAmt ? opt.amtText : egp(out);
       var sp = splitOf(ch.id);
@@ -2640,7 +2928,7 @@ html:not(.has-splash) #splash{display:none}
       }
       return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + "، المتبقي " + amtTxt + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
     }
-    if(tpl==="bring"){
+    if(TK==="bring"){
       var l1 = g === "m" ? "• الأكل أو الساندوتش بتاعه"
              : g === "f" ? "• الأكل أو الساندوتش بتاعها"
              : "• الأكل أو الساندوتش";
@@ -2661,10 +2949,11 @@ html:not(.has-splash) #splash{display:none}
   function buildMessage(){
     var sel = document.getElementById("msgChild");
     var ch = childById(sel.value) || state.children[0];
-    return buildMessageFor(ch, {});
+    return tplBodyFor(ch, {});
   }
 
   function renderMsg(){
+    renderTplChips();
     if(msgMode === "all"){ renderMsgAll(); return; }
     var ta = document.getElementById("msgText");
     if(!ta) return;
@@ -2719,7 +3008,7 @@ html:not(.has-splash) #splash{display:none}
   }
   function msgAllTemplate(){
     var dummy = {id: "__all__", name: "«الاسم»", g: "", fee: 0, phone: ""};
-    return buildMessageFor(dummy, {amtText: "«المبلغ»"});
+    return tplBodyFor(dummy, {amtText: "«المبلغ»"});
   }
   function msgAllText(){
     var ta = document.getElementById("msgTextAll");
@@ -2734,6 +3023,7 @@ html:not(.has-splash) #splash{display:none}
     return (tpl === "late" && remainingOf(ch) <= 0);
   }
   function renderMsgAll(){
+    renderTplChips();
     var ta = document.getElementById("msgTextAll");
     if(ta && (!msgAllEdited || !ta.value)) ta.value = msgAllTemplate();
     var list = document.getElementById("msgAllList");
