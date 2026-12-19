@@ -438,7 +438,7 @@ html:not(.has-splash) #splash{display:none}
 #gate .splash .slogo svg{width:54px;height:54px;fill:#0f766e}
 #gate .splash h2{font-size:20px;margin:0 0 8px;font-weight:700;line-height:1.45}
 #gate .splash .ssub{font-size:13.5px;color:var(--muted);margin:0 0 20px;line-height:1.75}
-#gate .gmark.has-logo{background:#fff;border:1px solid var(--line);overflow:hidden;padding:0}
+#gate .gmark.has-logo{background:#fff;border:1px solid var(--line);overflow:hidden;padding:0;width:104px;height:104px;border-radius:24px;margin-bottom:16px}
 #gate .gmark.has-logo img{width:100%;height:100%;object-fit:contain;display:block}
 /* ---------- اختيار البيانات القديمة ---------- */
 #legacyBox{position:fixed;inset:0;z-index:9000;background:rgba(11,93,87,.3);
@@ -483,7 +483,9 @@ html:not(.has-splash) #splash{display:none}
 .phrow label.btn{margin:0;cursor:pointer}
 .coderow{display:flex;align-items:center;gap:8px}
 .coderow b{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:1.5px;background:var(--soft);color:var(--primary-dark);border-radius:10px;padding:7px 12px}
-.pill.cls{background:var(--grey-soft);color:var(--grey)}
+.pill.cls{background:var(--grey-soft);color:var(--grey);flex:0 0 auto;unicode-bidi:isolate;padding:5px 9px;line-height:1.35}
+.row .pill{flex:0 0 auto}
+.clsbar .chip .clbl{unicode-bidi:isolate;display:inline-block}
 .pill.code{background:var(--soft);color:var(--primary-dark);font-family:ui-monospace,Menlo,Consolas,monospace;letter-spacing:.5px}
 .headbtns{display:flex;gap:6px;align-items:center}
 #camBox{display:none;position:fixed;inset:0;z-index:80}
@@ -519,7 +521,7 @@ html:not(.has-splash) #splash{display:none}
   <div class="splash" id="splash">
     <div class="slogo" id="splashLogo" aria-hidden="true"></div>
     <h2 id="splashName"></h2>
-    <p class="ssub">أهلاً بيكم. ادخلوا كود الدخول وهتدخلوا على أداة إدارة الحضانة.</p>
+    <p class="ssub">أهلاً بيكم. ادخلوا كود الدخول وهتدخلوا على أداة إدارة الأكاديمية.</p>
     <button type="button" class="gbtn" id="splashGo">دخول</button>
   </div>
   <form class="gcard" id="gateForm" autocomplete="off">
@@ -527,7 +529,7 @@ html:not(.has-splash) #splash{display:none}
       <svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 5.6 6.1.8-4.5 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.3 8.9l6.1-.8z"/></svg>
     </div>
     <h1>أداة إدارة الأكاديمية</h1>
-    <p class="gsub">اكتب كود الدخول اللي وصلك، وهتدخل على الأداة بكل بياناتها.</p>
+    <p class="gsub">اكتب كود الدخول اللي وصلك، وهتدخل على الأداة بكل بياناتها. التجربة ٤٨ ساعة، وبعدها الكود بيقف لحد ما الاشتراك يتفعل.</p>
     <input class="ginput" id="gateCode" type="text" inputmode="text" spellcheck="false"
            autocapitalize="characters" autocomplete="off" placeholder="كود الدخول" aria-label="كود الدخول">
     <div class="gerr" id="gateErr" role="alert"></div>
@@ -2886,6 +2888,11 @@ html:not(.has-splash) #splash{display:none}
     return s;
   }
   /* الخلية: نص أو رقم، أو {v:..., s:ستايل} */
+  function repB64Bytes(b64){
+    var bin = atob(String(b64 || "")), n = bin.length, out = new Uint8Array(n);
+    for(var i = 0; i < n; i++) out[i] = bin.charCodeAt(i) & 255;
+    return out;
+  }
   function repCellXml(ref, cell){
     var v = cell, s = 0;
     if(cell && typeof cell === "object"){ v = cell.v; s = cell.s || 0; }
@@ -2904,7 +2911,8 @@ html:not(.has-splash) #splash{display:none}
         var x = repCellXml(repColName(j + 1) + (i + 1), rows[i][j]);
         if(x) cells.push(x);
       }
-      out.push('<row r="' + (i + 1) + '">' + cells.join("") + '</row>');
+      var rh = sheet.rowHeights && sheet.rowHeights[i];
+      out.push('<row r="' + (i + 1) + '"' + (rh ? ' ht="' + rh + '" customHeight="1"' : '') + '>' + cells.join("") + '</row>');
     }
     var cols = "";
     if(sheet.cols && sheet.cols.length){
@@ -2918,13 +2926,15 @@ html:not(.has-splash) #splash{display:none}
       ? '<pane ySplit="' + sheet.freeze + '" topLeftCell="A' + (sheet.freeze + 1) + '" activePane="bottomLeft" state="frozen"/>'
       : "";
     return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
-      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"'
+      + (sheet.drawing ? ' xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"' : '') + '>'
       + '<dimension ref="A1:' + repColName(maxCols) + Math.max(1, rows.length) + '"/>'
       + '<sheetViews><sheetView' + (first ? ' tabSelected="1"' : '') + ' rightToLeft="1" workbookViewId="0">' + pane + '</sheetView></sheetViews>'
       + '<sheetFormatPr defaultRowHeight="16"/>'
       + cols
       + '<sheetData>' + out.join("") + '</sheetData>'
       + '<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>'
+      + (sheet.drawing ? '<drawing r:id="rId1"/>' : '')
       + '</worksheet>';
   }
   var REP_STYLES = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
@@ -3127,6 +3137,22 @@ html:not(.has-splash) #splash{display:none}
     if(!expRows.length) expSheet.splice(1, 0, ["مفيش مصروفات مسجلة الشهر ده", "", "", ""]);
     sheets.push({name: "المصروفات", freeze: 1, cols: [13, 16, 34, 14], rows: expSheet});
 
+    /* 6) صور الأطفال — صورة كل طفل جنب اسمه وفصله وكوده */
+    var phRows = [[B("الصورة"), B("الاسم"), B("الفصل"), B("الكود")]];
+    var phHeights = [20], phPhotos = [];
+    kids.forEach(function(ch, i){
+      phRows.push(["", ch.name, ch.cls || "—", ch.code || ""]);
+      phHeights.push(44);
+      if(ch.photo && /^data:image\/(jpeg|png);base64,/.test(String(ch.photo))){
+        phPhotos.push({row: i + 2, data: String(ch.photo)});
+      }
+    });
+    if(!kids.length) phRows.push(["مفيش أطفال مسجلين", "", "", ""]);
+    if(phPhotos.length){
+      sheets.push({name: "صور الأطفال", freeze: 1, cols: [13, 26, 12, 10], rows: phRows,
+                   rowHeights: phHeights, photos: phPhotos, drawing: true});
+    }
+
     return sheets;
   }
 
@@ -3144,6 +3170,43 @@ html:not(.has-splash) #splash{display:none}
     var sId = sheets.length + 1;
     rels.push('<Relationship Id="rId' + sId + '" Type="' + NS_R + '/styles" Target="styles.xml"/>');
     ct.push('<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>');
+
+    /* صور الأطفال جوّه ملف الإكسل */
+    var drawIdx = -1;
+    sheets.forEach(function(sh, i){ if(sh.photos && sh.photos.length) drawIdx = i; });
+    if(drawIdx >= 0){
+      var dSh = sheets[drawIdx], dN = drawIdx + 1, dAnch = [], dRels = [], dCount = 0;
+      dSh.photos.forEach(function(ph){
+        var m = String(ph.data || "").match(/^data:image\/(jpeg|png);base64,(.+)$/);
+        if(!m) return;
+        dCount++;
+        var ext = m[1] === "png" ? "png" : "jpeg";
+        var nm2 = "image" + dCount + "." + ext;
+        files.push({name: "xl/media/" + nm2, data: repB64Bytes(m[2])});
+        dRels.push('<Relationship Id="rId' + dCount + '" Type="' + NS_R + '/image" Target="../media/' + nm2 + '"/>');
+        var sz = 42 * 9525;
+        dAnch.push('<xdr:oneCellAnchor><xdr:from><xdr:col>0</xdr:col><xdr:colOff>95250</xdr:colOff><xdr:row>' + (ph.row - 1) + '</xdr:row><xdr:rowOff>76200</xdr:rowOff></xdr:from>'
+          + '<xdr:ext cx="' + sz + '" cy="' + sz + '"/>'
+          + '<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="' + (dCount + 1) + '" name="photo' + dCount + '"/><xdr:cNvPicPr/></xdr:nvPicPr>'
+          + '<xdr:blipFill><a:blip r:embed="rId' + dCount + '"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>'
+          + '<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + sz + '" cy="' + sz + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr>'
+          + '</xdr:pic><xdr:clientData/></xdr:oneCellAnchor>');
+      });
+      if(dCount){
+        files.push({name: "xl/drawings/drawing1.xml", data: repUtf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="' + NS_R + '">'
+          + dAnch.join("") + '</xdr:wsDr>')});
+        files.push({name: "xl/drawings/_rels/drawing1.xml.rels", data: repUtf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + dRels.join("") + '</Relationships>')});
+        files.push({name: "xl/worksheets/_rels/sheet" + dN + ".xml.rels", data: repUtf8('<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+          + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+          + '<Relationship Id="rId1" Type="' + NS_R + '/drawing" Target="../drawings/drawing1.xml"/>'
+          + '</Relationships>')});
+        ct.push('<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/>');
+        ct.push('<Default Extension="jpeg" ContentType="image/jpeg"/>');
+        ct.push('<Default Extension="png" ContentType="image/png"/>');
+      }
+    }
 
     var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
       + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
@@ -3615,7 +3678,7 @@ html:not(.has-splash) #splash{display:none}
   }
   function clsTag(ch){
     var c = ch && ch.cls ? String(ch.cls) : "";
-    return c ? '<span class="pill cls">' + esc(c) + '</span>' : "";
+    return c ? '<span class="pill cls" dir="ltr">' + esc(c) + '</span>' : "";
   }
   function clsCount(c){
     var n = 0;
@@ -3626,7 +3689,7 @@ html:not(.has-splash) #splash{display:none}
     var h = '<button type="button" class="chip' + (cur ? "" : " on") + '" data-cls="">الكل <b>' + state.children.length + '</b></button>';
     CLASSES.forEach(function(c){
       h += '<button type="button" class="chip' + (cur === c ? " on" : "") + '" data-cls="' + esc(c) + '">'
-         + esc(c) + ' <b>' + clsCount(c) + '</b></button>';
+         + '<span class="clbl" dir="ltr">' + esc(c) + '</span> <b>' + clsCount(c) + '</b></button>';
     });
     return h;
   }
@@ -3877,7 +3940,7 @@ html:not(.has-splash) #splash{display:none}
     var sel = document.getElementById("fCls");
     if(sel){
       var opts = '<option value="">اختار الفصل</option>';
-      CLASSES.forEach(function(c){ opts += '<option value="' + esc(c) + '">' + esc(c) + '</option>'; });
+      CLASSES.forEach(function(c){ opts += '<option value="' + esc(c) + '" dir="ltr">' + esc(c) + '</option>'; });
       sel.innerHTML = opts;
     }
   })();
