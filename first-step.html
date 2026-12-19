@@ -288,6 +288,10 @@ textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,1
   padding:12px;border-radius:13px;border:1px solid var(--line);background:#fff;color:var(--ink);text-align:center}
 #paysheet input.payamt:focus{outline:2px solid var(--primary);outline-offset:1px}
 .staff-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.pill.sal{background:#eef2ff;color:#3730a3;margin-inline-end:5px}
+.sal-total{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:-4px 0 12px;font-size:13px;color:var(--muted)}
+.sal-total b{font-size:15px;color:var(--ink);font-weight:700}
 /* ---------- حضور وانصراف العاملين بالتوقيت + ساعات الشهر ---------- */
 .time-row{display:flex;align-items:flex-end;gap:8px;margin-top:9px;flex-wrap:wrap}
 .time-row .tf{flex:1 1 96px;min-width:0}
@@ -747,6 +751,7 @@ nav button svg{width:19px;height:19px}
       <div class="stat warn"><span class="n" id="pAbsent">0</span><span class="l">غايبين</span></div>
       <div class="stat"><span class="n" id="pLeave">0</span><span class="l">أجازة</span></div>
     </div>
+    <div class="sal-total"><span>مجموع رواتب الشهر</span><b id="staffSalaryTotal">0 جنيه</b></div>
     <div class="headrow">
       <div class="sect-title">العاملين النهاردة <span id="staffCount"></span></div>
       <button class="btn" id="addStaffBtn">+ إضافة عامل</button>
@@ -1053,6 +1058,10 @@ nav button svg{width:19px;height:19px}
     <div class="fl">
       <label class="field" for="pPhone">رقم الموبايل (اختياري)</label>
       <input id="pPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+    </div>
+    <div class="fl">
+      <label class="field" for="pSalary">الراتب الشهري (جنيه)</label>
+      <input id="pSalary" type="number" inputmode="numeric" min="0" step="any" autocomplete="off" placeholder="مثال: 3000">
     </div>
     <div class="err" id="pErr"></div>
     <div class="sheet-actions">
@@ -1489,6 +1498,7 @@ nav button svg{width:19px;height:19px}
           s.staff.forEach(function(p){
             if(typeof p.role !== "string") p.role = "";
             if(typeof p.phone !== "string") p.phone = "";
+            if(typeof p.salary !== "number" || !isFinite(p.salary)) p.salary = Number(p.salary) || 0;
           });
           if(!s.staffAtt || typeof s.staffAtt !== "object") s.staffAtt = {};
           s.staffTime = normStaffTime(s.staffTime);
@@ -2306,6 +2316,7 @@ nav button svg{width:19px;height:19px}
                : st === "leave" ? '<span class="pill adj">أجازة</span>'
                : '<span class="pill out">لسه متسجلش</span>';
       var sub = (p.role ? esc(p.role) : "عامل") + (p.phone ? " · " + esc(p.phone) : "");
+      var salChip = Number(p.salary) > 0 ? '<span class="pill sal">' + money(p.salary) + ' ج</span>' : "";
       var tRec = staffTimeRec(TK, p.id) || {};
       var tIn = hhmm(tRec["in"]), tOut = hhmm(tRec.out);
       var todayH = staffDayHours(TK, p.id);
@@ -2319,7 +2330,7 @@ nav button svg{width:19px;height:19px}
       if(st) btns += '<button class="btn sm muted" data-pact="clear" data-id="'+p.id+'">تراجع</button>';
       html += '<div class="row stack"><div class="rtop">'
         + '<div class="avatar">'+esc(initials(p.name))+'</div>'
-        + '<div class="rmain"><div class="rname">'+esc(p.name)+' '+pill+'</div>'
+        + '<div class="rmain"><div class="rname">'+esc(p.name)+' '+salChip+pill+'</div>'
         + '<div class="rsub">'+sub+'</div></div>'
         + '<div class="kid-actions">'
         + '<button class="icon-btn" data-pact="edit" data-id="'+p.id+'">تعديل</button>'
@@ -2347,6 +2358,10 @@ nav button svg{width:19px;height:19px}
     document.getElementById("pAbsent").textContent = nA;
     document.getElementById("pLeave").textContent = nL;
     document.getElementById("staffCount").textContent = staffList().length ? "(" + staffList().length + ")" : "";
+    var salTot = 0;
+    staffList().forEach(function(p){ salTot += Number(p.salary) || 0; });
+    var salEl = document.getElementById("staffSalaryTotal");
+    if(salEl) salEl.textContent = money(Math.round(salTot * 100) / 100) + " جنيه";
   }
 
   var psheet = document.getElementById("psheet");
@@ -2358,6 +2373,7 @@ nav button svg{width:19px;height:19px}
     document.getElementById("pName").value = p ? p.name : "";
     document.getElementById("pRole").value = p ? (p.role || "") : "";
     document.getElementById("pPhone").value = p ? (p.phone || "") : "";
+    document.getElementById("pSalary").value = (p && Number(p.salary) > 0) ? String(p.salary) : "";
     document.getElementById("pErr").textContent = "";
     psheet.classList.add("on");
     psheet.setAttribute("aria-hidden","false");
@@ -2372,15 +2388,17 @@ nav button svg{width:19px;height:19px}
     var name = document.getElementById("pName").value.trim();
     var role = document.getElementById("pRole").value.trim();
     var phone = document.getElementById("pPhone").value.trim();
+    var salary = Math.round((Number(document.getElementById("pSalary").value) || 0) * 100) / 100;
+    if(salary < 0) salary = 0;
     var err = document.getElementById("pErr");
     if(name.length < 2){ err.textContent = "اكتب اسم العامل (حرفين على الأقل)."; return; }
     if(pEditId){
       var p = staffById(pEditId);
-      if(p){ p.name = name; p.role = role; p.phone = phone; }
+      if(p){ p.name = name; p.role = role; p.phone = phone; p.salary = salary; }
       toast("تم تعديل بيانات " + name);
     } else {
       var id = "s" + Date.now().toString(36) + Math.floor(Math.random()*1000);
-      staffList().push({id:id, name:name, role:role, phone:phone});
+      staffList().push({id:id, name:name, role:role, phone:phone, salary:salary});
       toast("تمت إضافة " + name);
     }
     save();
@@ -4316,13 +4334,15 @@ nav button svg{width:19px;height:19px}
       kidRows.push(row);
     });
 
-    var staffRows = [], totStaff = {present: 0, absent: 0, leave: 0};
+    var staffRows = [], totStaff = {present: 0, absent: 0, leave: 0}, staffSalTotal = 0;
     staff.forEach(function(p){
       var r = repStaffMarks(mk, p.id);
+      staffSalTotal += Number(p.salary) || 0;
       totStaff.present += r.present; totStaff.absent += r.absent; totStaff.leave += r.leave;
       var row = [p.name, p.role || "عامل"];
       for(var d = 1; d <= nd; d++) row.push({v: r.marks[d] || "", s: 4});
       row.push(C(r.present)); row.push(C(r.absent)); row.push(C(r.leave));
+      row.push(Number(p.salary) > 0 ? M(p.salary) : "");
       staffRows.push(row);
     });
 
@@ -4388,6 +4408,7 @@ nav button svg{width:19px;height:19px}
       ["أيام غياب العاملين", totStaff.absent],
       ["أيام أجازة العاملين", totStaff.leave],
       ["ساعات العاملين في الشهر", Math.round(tGrand * 100) / 100],
+      ["رواتب العاملين الشهرية (جنيه)", M(staffSalTotal)],
       ["الفواتير المطلوبة (جنيه)", M(feeTotal)],
       ["المحصّل (جنيه)", M(feePaid)],
       ["اتحصّل كاش (جنيه)", M(feeSplit.cash)],
@@ -4415,11 +4436,16 @@ nav button svg{width:19px;height:19px}
     var staffHead = [B("الاسم"), B("الوظيفة")];
     for(var d2 = 1; d2 <= nd; d2++) staffHead.push(C(d2));
     staffHead.push(B("حضر"), B("غاب"), B("أجازة"));
+    staffHead.push(B("الراتب (جنيه)"));
     var staffSheetRows = [staffHead];
     staffRows.forEach(function(r){ staffSheetRows.push(r); });
     if(!staffRows.length) staffSheetRows.push(["مفيش عاملين مسجلين", ""]);
+    var salRow = [B("إجمالي الرواتب الشهرية"), ""];
+    for(var d4 = 1; d4 <= nd; d4++) salRow.push("");
+    salRow.push("", "", "", M(staffSalTotal));
+    staffSheetRows.push(salRow);
     sheets.push({name: "حضور العاملين", freeze: 1,
-                 cols: [22, 16].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6, 7]),
+                 cols: [22, 16].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6, 7, 13]),
                  rows: staffSheetRows});
 
     /* 3ب) مواعيد العاملين: التاريخ ووقت الحضور والانصراف وعدد الساعات */
@@ -4871,6 +4897,7 @@ nav button svg{width:19px;height:19px}
       p.name = String(p.name == null ? "" : p.name).trim() || "بدون اسم";
       p.role = typeof p.role === "string" ? p.role : "";
       p.phone = typeof p.phone === "string" ? p.phone : "";
+      p.salary = Math.max(0, Number(p.salary) || 0);
     });
     if(!s.staffAtt || typeof s.staffAtt !== "object") s.staffAtt = {};
     Object.keys(s.staffAtt).forEach(function(k){
