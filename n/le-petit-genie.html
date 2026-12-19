@@ -729,6 +729,7 @@ html:not(.has-splash) #splash{display:none}
     <div class="fl">
       <label class="field" for="fPhone">رقم ولي الأمر (اختياري)</label>
       <input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+      <button type="button" class="btn line sm pick-phone" data-target="fPhone" hidden>من جهات الاتصال</button>
     </div>
     <div class="fl">
       <label class="field" for="fFee">المبلغ الشهري (جنيه)</label>
@@ -3446,5 +3447,54 @@ html:not(.has-splash) #splash{display:none}
  try{ fetch(U,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({n:SLUG,c:c})}); }catch(e){}
 }catch(e){}
 })();</script>
+<style>
+.pick-phone{margin-top:7px}
+.pick-phone[hidden]{display:none}
+</style>
+<script>
+/* زر «من جهات الاتصال»: بيفتح جهات اتصال الموبايل ويحط رقم ولي الأمر في الخانة.
+   شغال على أندرويد كروم بس؛ على الأجهزة اللي مش بتدعمه (زي الآيفون) الزرار بيفضل مخفي
+   والكتابة اليدوية زي ما هي. */
+(function(){
+  var btns = document.querySelectorAll(".pick-phone");
+  if(!btns.length) return;
+  if(!("contacts" in navigator) || !("ContactsManager" in window) ||
+     !navigator.contacts || typeof navigator.contacts.select !== "function") return;
+  function fixTel(raw){
+    var d = String(raw || "").replace(/[^\d]/g, "");
+    if(!d) return "";
+    if(d.indexOf("0020") === 0) d = "0" + d.slice(4);
+    else if(d.indexOf("20") === 0 && d.length >= 12) d = "0" + d.slice(2);
+    else if(d.length === 10 && d.charAt(0) === "1") d = "0" + d;
+    return d;
+  }
+  function put(input, tel){
+    input.value = fixTel(tel);
+    try{
+      input.dispatchEvent(new Event("input", {bubbles:true}));
+      input.dispatchEvent(new Event("change", {bubbles:true}));
+    }catch(e){}
+  }
+  Array.prototype.forEach.call(btns, function(btn){
+    var input = document.getElementById(btn.getAttribute("data-target"));
+    if(!input) return;
+    btn.hidden = false;
+    btn.addEventListener("click", function(){
+      if(btn.disabled) return;
+      btn.disabled = true;
+      var p;
+      try{ p = navigator.contacts.select(["tel"], {multiple:false}); }
+      catch(e){ btn.disabled = false; return; }
+      if(!p || typeof p.then !== "function"){ btn.disabled = false; return; }
+      p.then(function(list){
+        btn.disabled = false;
+        var c = list && list[0];
+        var tel = c && c.tel && c.tel[0];
+        if(tel) put(input, tel);
+      }, function(){ btn.disabled = false; });
+    });
+  });
+})();
+</script>
 </body>
      </html>
