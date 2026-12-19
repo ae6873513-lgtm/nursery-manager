@@ -3440,12 +3440,17 @@ html:not(.has-splash) #splash{display:none}
 </script>
 <script>/* إحصاء داخلي: فتح الصفحة + عدد السجلات المحلية (رقم فقط، من غير أي أسماء) */
 (function(){try{
- var U="https://nursery-usage.ae6873513.workers.dev/p", SLUG="awael-international", c=0, k, key, st;
+ var U="https://nursery-usage.ae6873513.workers.dev/p", SLUG="awael-international", c=0, k, key, st, pref="nursery-store-"+String(window.NURSERY_CODE||""), keys=[], own=false;
  try{
    for(k=0;k<localStorage.length;k++){
      key=localStorage.key(k)||"";
      if(key.indexOf("nursery-store-")!==0) continue;
-     st=JSON.parse(localStorage.getItem(key)||"{}")||{};
+     if(key===pref) own=true;
+     keys.push(key);
+   }
+   if(own) keys=[pref];
+   for(k=0;k<keys.length;k++){
+     st=JSON.parse(localStorage.getItem(keys[k])||"{}")||{};
      if(st.children&&st.children.length) c+=st.children.length;
      if(st.students&&st.students.length) c+=st.students.length;
    }
