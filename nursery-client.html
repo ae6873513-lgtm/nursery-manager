@@ -679,7 +679,7 @@ html:not(.has-splash) #splash{display:none}
         <a class="btn ghost" id="waBtn" target="_blank" rel="noopener">إرسال على واتساب</a>
       </div>
       <div class="msg-reset"><button class="reset" id="resetMsgBtn" type="button">رجّع النص الأصلي</button></div>
-      <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول، وزود سبب الغياب أو أي تفاصيل تحبها. وزر واتساب بيبعت النص اللي انت كاتبه، ولو مسجل رقم ولي الأمر بيفتح على الرقم ده.</p>
+      <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول، وزود سبب الغياب أو أي تفاصيل تحبها. وزر واتساب بيبعت النص اللي انت كاتبه، ولو مسجل رقم واتساب بيفتح عليه، وإلا على رقم التواصل.</p>
     </div>
 
     <div id="msgAll" hidden>
@@ -809,6 +809,22 @@ html:not(.has-splash) #splash{display:none}
       <label class="field" for="fPhone">رقم ولي الأمر (اختياري)</label>
       <input id="fPhone" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
       <button type="button" class="btn line sm pick-phone" data-target="fPhone" hidden>من جهات الاتصال</button>
+    </div>
+    <div class="fl">
+      <label class="field" for="fPhoneM">رقم الأم (اختياري)</label>
+      <input id="fPhoneM" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+      <button type="button" class="btn line sm pick-phone" data-target="fPhoneM" hidden>من جهات الاتصال</button>
+    </div>
+    <div class="fl">
+      <label class="field" for="fPhoneF">رقم الأب (اختياري)</label>
+      <input id="fPhoneF" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+      <button type="button" class="btn line sm pick-phone" data-target="fPhoneF" hidden>من جهات الاتصال</button>
+    </div>
+    <div class="fl">
+      <label class="field" for="fWa">رقم واتساب للرسائل (اختياري)</label>
+      <input id="fWa" type="tel" inputmode="tel" autocomplete="off" placeholder="لو فاضي، الرسالة تروح على رقم التواصل">
+      <button type="button" class="btn line sm pick-phone" data-target="fWa" hidden>من جهات الاتصال</button>
+      <p class="hint" style="margin:8px 2px 0">رسالة واتساب بتتبعت على الرقم ده لو اتسجل؛ لو فاضي بتتبعت على رقم التواصل.</p>
     </div>
     <div class="fl">
       <label class="field" for="fFee">المبلغ الشهري (جنيه)</label>
@@ -1233,6 +1249,9 @@ html:not(.has-splash) #splash{display:none}
         if(s && Object.prototype.toString.call(s.children)==="[object Array]" && s.att && s.pay){
           s.children.forEach(function(ch){
             if(typeof ch.phone !== "string") ch.phone = "";
+            if(typeof ch.phoneM !== "string") ch.phoneM = "";
+            if(typeof ch.phoneF !== "string") ch.phoneF = "";
+            if(typeof ch.wa !== "string") ch.wa = "";
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
             if(typeof ch.since !== "string") ch.since = "";
           });
@@ -2257,13 +2276,18 @@ html:not(.has-splash) #splash{display:none}
     var list = document.getElementById("kidsList"), html = "";
     state.children.forEach(function(ch){
       var sub = (ch.phone ? esc(ch.phone) + " · " : "") + egp(ch.fee) + " في الشهر";
+      var fam = [];
+      if(ch.phoneM) fam.push("أم: " + esc(ch.phoneM));
+      if(ch.phoneF) fam.push("أب: " + esc(ch.phoneF));
+      if(ch.wa) fam.push("واتساب: " + esc(ch.wa));
       var gTag = ch.g === "m" ? '<span class="pill m">ولد</span>'
                : ch.g === "f" ? '<span class="pill f">بنت</span>'
                : '<button class="pill needg" data-act="edit" data-id="'+ch.id+'">حدد ولد/بنت</button>';
       html += '<div class="row stack"><div class="rtop">'
         + '<div class="avatar">'+esc(initials(ch.name))+'</div>'
         + '<div class="rmain"><div class="rname">'+esc(ch.name)+' '+gTag+'</div>'
-        + '<div class="rsub">'+sub+'</div></div>'
+        + '<div class="rsub">'+sub+'</div>'
+        + (fam.length ? '<div class="rsub fam">'+fam.join(" · ")+'</div>' : '') + '</div>'
         + '<div class="kid-actions">'
         + '<button class="icon-btn" data-act="edit" data-id="'+ch.id+'">تعديل</button>'
         + '<button class="icon-btn del" data-act="del" data-id="'+ch.id+'">حذف</button>'
@@ -2308,6 +2332,9 @@ html:not(.has-splash) #splash{display:none}
     document.getElementById("sheetTitle").textContent = ch ? "تعديل بيانات الطفل" : "إضافة طفل";
     document.getElementById("fName").value = ch ? ch.name : "";
     document.getElementById("fPhone").value = ch ? (ch.phone || "") : "";
+    document.getElementById("fPhoneM").value = ch ? (ch.phoneM || "") : "";
+    document.getElementById("fPhoneF").value = ch ? (ch.phoneF || "") : "";
+    document.getElementById("fWa").value = ch ? (ch.wa || "") : "";
     document.getElementById("fFee").value = ch ? ch.fee : "";
     setGender(ch ? ch.g : "");
     setPay(ch ? ch.pay : "");
@@ -2392,6 +2419,9 @@ html:not(.has-splash) #splash{display:none}
   function saveSheet(){
     var name = document.getElementById("fName").value.trim();
     var phone = document.getElementById("fPhone").value.trim();
+    var phoneM = document.getElementById("fPhoneM").value.trim();
+    var phoneF = document.getElementById("fPhoneF").value.trim();
+    var waNum = document.getElementById("fWa").value.trim();
     var feeRaw = document.getElementById("fFee").value.trim();
     var err = document.getElementById("fErr");
     if(name.length < 2){ err.textContent = "اكتب اسم الطفل (حرفين على الأقل)."; return; }
@@ -2401,11 +2431,11 @@ html:not(.has-splash) #splash{display:none}
     fee = Math.round(fee);
     if(editId){
       var ch = childById(editId);
-      if(ch){ ch.name = name; ch.phone = phone; ch.fee = fee; ch.g = sheetGender; ch.pay = sheetPay; ch.example = false; }
+      if(ch){ ch.name = name; ch.phone = phone; ch.phoneM = phoneM; ch.phoneF = phoneF; ch.wa = waNum; ch.fee = fee; ch.g = sheetGender; ch.pay = sheetPay; ch.example = false; }
       toast("تم تعديل بيانات " + name);
     } else {
       var id = "c" + Date.now().toString(36) + Math.floor(Math.random()*1000);
-      state.children.push({id:id, name:name, phone:phone, fee:fee, g:sheetGender, pay:sheetPay, example:false, since:dayKey(new Date())});
+      state.children.push({id:id, name:name, phone:phone, phoneM:phoneM, phoneF:phoneF, wa:waNum, fee:fee, g:sheetGender, pay:sheetPay, example:false, since:dayKey(new Date())});
       toast("تمت إضافة " + name);
     }
     save();
@@ -2763,7 +2793,7 @@ html:not(.has-splash) #splash{display:none}
     var wa = document.getElementById("waBtn");
     if(!wa) return;
     var ch = childById(document.getElementById("msgChild").value);
-    var num = ch ? digitsPhone(ch.phone) : "";
+    var num = ch ? waNumber(ch) : "";
     wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(msgTextValue());
   }
   function resetMsg(){
@@ -2779,6 +2809,13 @@ html:not(.has-splash) #splash{display:none}
     if(d.indexOf("00") === 0) d = d.slice(2);
     if(d.charAt(0) === "0") d = "20" + d.slice(1);
     return d;
+  }
+  /* رقم واتساب ولي الأمر: الرقم المخصص للواتساب لو موجود، وإلا رقم التواصل */
+  function waNumber(ch){
+    if(!ch) return "";
+    var w = digitsPhone(ch.wa);
+    if(w) return w;
+    return digitsPhone(ch.phone);
   }
 
   function fillChildSelect(){
@@ -2826,7 +2863,7 @@ html:not(.has-splash) #splash{display:none}
     var sent = sentToday(), done = 0, total = 0, html = "";
     state.children.forEach(function(ch){
       var skip = msgAllSkip(ch);
-      var num = digitsPhone(ch.phone);
+      var num = waNumber(ch);
       var reach = (!skip && !!num);
       var isSent = reach && !!sent[ch.id];
       if(reach) total++;
@@ -2836,7 +2873,7 @@ html:not(.has-splash) #splash{display:none}
         + '<div class="rtop">'
         + '<div class="avatar">' + esc(initials(ch.name)) + '</div>'
         + '<div class="rmain"><div class="rname">' + esc(ch.name) + '</div>'
-        + '<div class="rsub">' + (skip ? "دفع الشهر كله" : (num ? esc(ch.phone) : "مفيش رقم ولي أمر")) + '</div></div>'
+        + '<div class="rsub">' + (skip ? "دفع الشهر كله" : (num ? esc(ch.wa || ch.phone) : "مفيش رقم ولي أمر")) + '</div></div>'
         + (skip
             ? '<span class="pill paid">مش محتاج تذكير</span>'
             : (num
@@ -2863,7 +2900,7 @@ html:not(.has-splash) #splash{display:none}
       var ch = state.children[i];
       if(sent[ch.id]) continue;
       if(msgAllSkip(ch)) continue;
-      var num = digitsPhone(ch.phone);
+      var num = waNumber(ch);
       if(!num) continue;
       window.open("https://wa.me/" + num + "?text=" + encodeURIComponent(personalize(ch)), "_blank");
       toast("فتحنا محادثة " + ch.name);
@@ -2874,7 +2911,7 @@ html:not(.has-splash) #splash{display:none}
   function copyAllMsgs(){
     var parts = [];
     state.children.forEach(function(ch){
-      if(!digitsPhone(ch.phone)) return;
+      if(!waNumber(ch)) return;
       parts.push("— " + ch.name + " —\n" + personalize(ch));
     });
     if(!parts.length){ toast("مفيش أرقام أولياء مسجلة"); return; }
@@ -3193,7 +3230,7 @@ html:not(.has-splash) #splash{display:none}
     var exps = repExpenses(mk);
 
     var totKids = {present: 0, absent: 0};
-    var kidRows = [], dayHead = [B("الاسم"), B("ولد/بنت")], daySub = ["", ""];
+    var kidRows = [], dayHead = [B("الاسم"), B("ولد/بنت"), B("رقم التواصل"), B("رقم الأم"), B("رقم الأب"), B("واتساب")], daySub = ["", "", "", "", "", ""];
     for(var d = 1; d <= nd; d++){
       var wd = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, d).getDay();
       dayHead.push(C(d));
@@ -3205,7 +3242,7 @@ html:not(.has-splash) #splash{display:none}
     kids.forEach(function(ch){
       var r = repChildMarks(mk, ch);
       totKids.present += r.present; totKids.absent += r.absent;
-      var row = [ch.name, repGender(ch)];
+      var row = [ch.name, repGender(ch), ch.phone || "", ch.phoneM || "", ch.phoneF || "", ch.wa || ""];
       for(var d = 1; d <= nd; d++) row.push({v: r.marks[d] || "", s: 4});
       row.push(C(r.present)); row.push(C(r.absent));
       kidRows.push(row);
@@ -3311,7 +3348,7 @@ html:not(.has-splash) #splash{display:none}
     kidRows.forEach(function(r){ kidSheetRows.push(r); });
     if(!kidRows.length) kidSheetRows.push(["مفيش أطفال مسجلين", ""]);
     sheets.push({name: "حضور الأطفال", freeze: 2,
-                 cols: [22, 9].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6]),
+                 cols: [22, 9, 20, 16, 16, 16, 16].concat((function(){ var a = []; for(var i = 0; i < nd; i++) a.push(4.5); return a; })()).concat([6, 6]),
                  rows: kidSheetRows});
 
     /* 3) حضور العاملين */
@@ -3733,6 +3770,9 @@ html:not(.has-splash) #splash{display:none}
       ch.id = String(ch.id);
       ch.name = String(ch.name == null ? "" : ch.name).trim() || "بدون اسم";
       ch.phone = typeof ch.phone === "string" ? ch.phone : "";
+      ch.phoneM = typeof ch.phoneM === "string" ? ch.phoneM : "";
+      ch.phoneF = typeof ch.phoneF === "string" ? ch.phoneF : "";
+      ch.wa = typeof ch.wa === "string" ? ch.wa : "";
       ch.since = typeof ch.since === "string" ? ch.since : "";
       ch.fee = Number(ch.fee) || 0;
     });
