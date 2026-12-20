@@ -1023,6 +1023,8 @@ html:not(.has-splash) #splash{display:none}
         <label class="sf"><span>اليونيفورم</span><input id="aUni" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
         <label class="sf"><span>الرحلة</span><input id="aTrip" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
         <label class="sf"><span>رسوم التسجيل</span><input id="aReg" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>الكتب</span><input id="aBk" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>أخرى</span><input id="aOth" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
       </div>
       <p class="hint" style="margin:8px 2px 0">اكتب المبلغ اللي دفعه ولي الأمر في كل بند (باص، يونيفورم، رحلة…). المبلغ المطلوب فوق بيتحسب لوحده = مجموع البنود. لو سيبتهم فاضيين، المبلغ المطلوب زي ما هو.</p>
       <p class="hint" id="aSplitInfo" style="margin:4px 2px 0"></p>
@@ -1287,7 +1289,9 @@ html:not(.has-splash) #splash{display:none}
     {k: "bus",  l: "الباص"},
     {k: "uni",  l: "اليونيفورم"},
     {k: "trip", l: "الرحلة"},
-    {k: "reg",  l: "رسوم التسجيل"}
+    {k: "reg",  l: "رسوم التسجيل"},
+    {k: "bk",   l: "الكتب"},
+    {k: "oth",  l: "أخرى"}
   ];
 
   function normClasses(arr){
@@ -3706,7 +3710,7 @@ html:not(.has-splash) #splash{display:none}
                     M(got), M(left),
                     got > 0 ? (pmk ? PAY_LABEL[pmk] : "—") : "",
                     sp ? M(sp.tui) : "", sp ? M(sp.bus) : "", sp ? M(sp.uni) : "",
-                    sp ? M(sp.trip) : "", sp ? M(sp.reg) : "",
+                    sp ? M(sp.trip) : "", sp ? M(sp.reg) : "", sp ? M(sp.bk) : "", sp ? M(sp.oth) : "",
                     M(Number(ch.fee) || 0), amt === (Number(ch.fee) || 0) ? "" : "متعدل الشهر ده"]);
     });
     var feeSplit = repPaySplit(mk, kids);
@@ -3748,6 +3752,8 @@ html:not(.has-splash) #splash{display:none}
       ["منها اليونيفورم (جنيه)", M(partTot.uni)],
       ["منها الرحلات (جنيه)", M(partTot.trip)],
       ["منها رسوم تسجيل (جنيه)", M(partTot.reg)],
+      ["منها الكتب (جنيه)", M(partTot.bk)],
+      ["منها أخرى (جنيه)", M(partTot.oth)],
       ["من غير تقسيم (جنيه)", M(unsplitTotal)],
       ["المصروفات (جنيه)", M(expTotal)],
       ["الصافي (جنيه)", MB(feePaid - expTotal)]
@@ -3792,19 +3798,19 @@ html:not(.has-splash) #splash{display:none}
 
     /* 4) الفواتير */
     var feeSheet = [[B("الطفل"), B("ولد/بنت"), B("المبلغ المطلوب"), B("الحالة"), B("المدفوع"), B("المتبقي"), B("طريقة الدفع"),
-                     B("المصاريف الدراسية"), B("الباص"), B("اليونيفورم"), B("الرحلة"), B("رسوم التسجيل"),
+                     B("المصاريف الدراسية"), B("الباص"), B("اليونيفورم"), B("الرحلة"), B("رسوم التسجيل"), B("الكتب"), B("أخرى"),
                      B("المبلغ الشهري"), B("ملاحظة")]];
     feeRows.forEach(function(r){ feeSheet.push(r); });
     feeSheet.push([B("الإجمالي"), "", MB(feeTotal), "", MB(feePaid), MB(feeTotal - feePaid), "",
-                   MB(partTot.tui), MB(partTot.bus), MB(partTot.uni), MB(partTot.trip), MB(partTot.reg), "", ""]);
-    feeSheet.push([B("اتحصّل"), "", "", "", MB(feePaid), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("منه كاش"), "", "", "", MB(feeSplit.cash), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("منه فودافون كاش"), "", "", "", MB(feeSplit.vf), "", "", "", "", "", "", ""]);
-    if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", "", "", MB(feeSplit.other), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("متأخر"), "", "", "", "", MB(feeTotal - feePaid), "", "", "", "", "", ""]);
-    if(unsplitTotal) feeSheet.push([B("من غير تقسيم"), "", MB(unsplitTotal), "", "", "", "", "", "", "", "", ""]);
-    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
-    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 12, 12, 12, 14, 17, 14, 14, 12, 14, 15, 20], rows: feeSheet});
+                   MB(partTot.tui), MB(partTot.bus), MB(partTot.uni), MB(partTot.trip), MB(partTot.reg), MB(partTot.bk), MB(partTot.oth), "", ""]);
+    feeSheet.push([B("اتحصّل"), "", "", "", MB(feePaid), "", "", "", "", "", "", "", "", "", "", ""]);
+    feeSheet.push([B("منه كاش"), "", "", "", MB(feeSplit.cash), "", "", "", "", "", "", "", "", "", "", ""]);
+    feeSheet.push([B("منه فودافون كاش"), "", "", "", MB(feeSplit.vf), "", "", "", "", "", "", "", "", "", "", ""]);
+    if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", "", "", MB(feeSplit.other), "", "", "", "", "", "", "", "", "", "", ""]);
+    feeSheet.push([B("متأخر"), "", "", "", "", MB(feeTotal - feePaid), "", "", "", "", "", "", "", "", "", ""]);
+    if(unsplitTotal) feeSheet.push([B("من غير تقسيم"), "", MB(unsplitTotal), "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 12, 12, 12, 14, 17, 14, 14, 12, 14, 14, 12, 15, 20], rows: feeSheet});
 
     /* 5) المصروفات */
     var expSheet = [[B("التاريخ"), B("النوع"), B("البيان"), B("المبلغ")]];

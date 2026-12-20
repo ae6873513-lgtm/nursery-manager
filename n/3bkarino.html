@@ -673,7 +673,7 @@ html:not(.has-splash) #splash{display:none}
     </div>
     <div class="list" id="lateList"></div>
     <div class="sect-title" style="margin-top:18px">كل الأطفال <span id="feeListCount"></span></div>
-    <p class="hint" style="margin:0 2px 10px">المبلغ المطلوب بيبدأ من المبلغ الشهري، وتقدر تعدّله لشهر واحد بس من هنا (خصم أو زيادة) من غير ما يتغير المبلغ الشهري. ومن «تعديل المبلغ» تقدر كمان تقسمه: رسوم تسجيل + زي + مصاريف دراسية.</p>
+    <p class="hint" style="margin:0 2px 10px">المبلغ المطلوب بيبدأ من المبلغ الشهري، وتقدر تعدّله لشهر واحد بس من هنا (خصم أو زيادة) من غير ما يتغير المبلغ الشهري. ومن «تعديل المبلغ» تقدر كمان تقسمه: مصاريف دراسية + باص + يونيفورم + رحلة + رسوم تسجيل + كتب + أخرى.</p>
     <div class="list" id="feeList"></div>
   </section>
 
@@ -1007,11 +1007,15 @@ html:not(.has-splash) #splash{display:none}
     <div class="fl">
       <span class="field">تقسيم المبلغ (اختياري)</span>
       <div class="split3">
-        <label class="sf"><span>رسوم التسجيل</span><input id="aReg" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
-        <label class="sf"><span>الزي</span><input id="aUni" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
         <label class="sf"><span>المصاريف الدراسية</span><input id="aTui" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>الباص</span><input id="aBus" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>اليونيفورم</span><input id="aUni" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>الرحلة</span><input id="aTrip" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>رسوم التسجيل</span><input id="aReg" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>الكتب</span><input id="aBk" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
+        <label class="sf"><span>أخرى</span><input id="aOth" type="number" inputmode="numeric" min="0" step="50" placeholder="0"></label>
       </div>
-      <p class="hint" style="margin:8px 2px 0">لو كتبت أي جزء من التلاتة، المبلغ المطلوب فوق بيتحسب لوحده = مجموعهم. لو سيبتهم فاضيين، المبلغ المطلوب زي ما هو.</p>
+      <p class="hint" style="margin:8px 2px 0">لو كتبت أي بند من البنود، المبلغ المطلوب فوق بيتحسب لوحده = مجموعهم. لو سيبتهم فاضيين، المبلغ المطلوب زي ما هو.</p>
       <p class="hint" id="aSplitInfo" style="margin:4px 2px 0"></p>
     </div>
     <div class="err" id="aErr"></div>
@@ -1257,10 +1261,11 @@ html:not(.has-splash) #splash{display:none}
     return out;
   }
 
-  /* تقسيم المبلغ بيتحفظ للشهر ده بس: { "YYYY-MM": { childId: {reg, uni, tui} } } */
+  /* تقسيم المبلغ بيتحفظ للشهر ده بس: { "YYYY-MM": { childId: {tui, bus, uni, trip, reg, bk, oth} } } */
   function normSplit(o){
     var out = {};
     if(!o || typeof o !== "object") return out;
+    var keys = ["tui","bus","uni","trip","reg","bk","oth"];
     Object.keys(o).forEach(function(mk){
       var m = o[mk];
       if(!m || typeof m !== "object") return;
@@ -1268,12 +1273,15 @@ html:not(.has-splash) #splash{display:none}
       Object.keys(m).forEach(function(cid){
         var p = m[cid];
         if(!p || typeof p !== "object") return;
-        var reg = Number(p.reg), uni = Number(p.uni), tui = Number(p.tui);
-        if(!isFinite(reg) || reg < 0) reg = 0;
-        if(!isFinite(uni) || uni < 0) uni = 0;
-        if(!isFinite(tui) || tui < 0) tui = 0;
-        reg = Math.round(reg); uni = Math.round(uni); tui = Math.round(tui);
-        if(reg || uni || tui) clean[cid] = {reg: reg, uni: uni, tui: tui};
+        var rec = {}, any = false;
+        keys.forEach(function(key){
+          var v = Number(p[key]);
+          if(!isFinite(v) || v < 0) v = 0;
+          v = Math.round(v);
+          rec[key] = v;
+          if(v) any = true;
+        });
+        if(any) clean[cid] = rec;
       });
       if(Object.keys(clean).length) out[mk] = clean;
     });
@@ -1548,28 +1556,41 @@ html:not(.has-splash) #splash{display:none}
     if(!Object.keys(m).length) delete state.amt[MK];
   }
 
-  /* ---------- تقسيم المبلغ: رسوم تسجيل + زي + مصاريف دراسية ----------
+  /* ---------- تقسيم المبلغ: سبعة بنود ----------
+     مصاريف دراسية / باص / يونيفورم / رحلة / رسوم تسجيل / كتب / أخرى.
      التقسيم بيتحفظ للشهر ده بس، وبيتقري مع المبلغ المطلوب.
      الطفل اللي من غير تقسيم شغال زي الأول بالظبط: المبلغ الشهري لوحده.
      المجموع لازم يساوي المبلغ المطلوب، وده اللي بيحصل لما بنحفظ من الشيت. */
+  var SPLIT_KEYS = ["tui","bus","uni","trip","reg","bk","oth"];
+  var SPLIT_LABELS = {tui: "المصاريف الدراسية", bus: "الباص", uni: "اليونيفورم",
+                      trip: "الرحلة", reg: "رسوم التسجيل", bk: "الكتب", oth: "أخرى"};
   function splitOf(chId, mk){
     var k = mk || MK;
     var m = (state.split && state.split[k]) ? state.split[k] : null;
     var p = m ? m[chId] : null;
     if(!p || typeof p !== "object") return null;
-    var reg = Number(p.reg) || 0, uni = Number(p.uni) || 0, tui = Number(p.tui) || 0;
-    if(!reg && !uni && !tui) return null;
-    return {reg: reg, uni: uni, tui: tui};
+    var out = {}, any = false;
+    SPLIT_KEYS.forEach(function(key){
+      var v = Number(p[key]);
+      if(!isFinite(v) || v < 0) v = 0;
+      v = Math.round(v);
+      out[key] = v;
+      if(v) any = true;
+    });
+    return any ? out : null;
   }
   function splitSum(sp){
-    return sp ? (Number(sp.reg) || 0) + (Number(sp.uni) || 0) + (Number(sp.tui) || 0) : 0;
+    if(!sp) return 0;
+    var t = 0;
+    SPLIT_KEYS.forEach(function(key){ t += Number(sp[key]) || 0; });
+    return t;
   }
   function splitPartsText(sp){
     if(!sp) return "";
     var out = [];
-    if(sp.reg) out.push("رسوم التسجيل " + egp(sp.reg));
-    if(sp.uni) out.push("الزي " + egp(sp.uni));
-    if(sp.tui) out.push("المصاريف الدراسية " + egp(sp.tui));
+    SPLIT_KEYS.forEach(function(key){
+      if(sp[key]) out.push(SPLIT_LABELS[key] + " " + egp(sp[key]));
+    });
     return out.join(" · ");
   }
   function setSplit(chId, parts, mk){
@@ -1577,9 +1598,9 @@ html:not(.has-splash) #splash{display:none}
     if(!state.split) state.split = {};
     if(parts){
       if(!state.split[k]) state.split[k] = {};
-      state.split[k][chId] = {reg: Math.round(Number(parts.reg) || 0),
-                              uni: Math.round(Number(parts.uni) || 0),
-                              tui: Math.round(Number(parts.tui) || 0)};
+      var rec = {};
+      SPLIT_KEYS.forEach(function(key){ rec[key] = Math.round(Number(parts[key]) || 0); });
+      state.split[k][chId] = rec;
     } else if(state.split[k]){
       delete state.split[k][chId];
       if(!Object.keys(state.split[k]).length) delete state.split[k];
@@ -1979,9 +2000,13 @@ html:not(.has-splash) #splash{display:none}
       + ". اللي هتكتبه هنا للشهر ده بس، والمبلغ الشهري مش هيتغير.";
     document.getElementById("aAmount").value = feeOf(ch);
     var sp = splitOf(ch.id);
-    document.getElementById("aReg").value = sp ? sp.reg : "";
-    document.getElementById("aUni").value = sp ? sp.uni : "";
-    document.getElementById("aTui").value = sp ? sp.tui : "";
+    document.getElementById("aTui").value = sp ? (sp.tui || "") : "";
+    document.getElementById("aBus").value = sp ? (sp.bus || "") : "";
+    document.getElementById("aUni").value = sp ? (sp.uni || "") : "";
+    document.getElementById("aTrip").value = sp ? (sp.trip || "") : "";
+    document.getElementById("aReg").value = sp ? (sp.reg || "") : "";
+    document.getElementById("aBk").value = sp ? (sp.bk || "") : "";
+    document.getElementById("aOth").value = sp ? (sp.oth || "") : "";
     document.getElementById("aSplitInfo").textContent = sp
       ? ("التقسيم المسجل: " + splitPartsText(sp) + " · المجموع " + egp(splitSum(sp)))
       : "من غير تقسيم: المبلغ كله على بعضه.";
@@ -1998,18 +2023,18 @@ html:not(.has-splash) #splash{display:none}
     asheet.setAttribute("aria-hidden","true");
     amtId = null;
   }
-  /* الأجزاء التلاتة: بيرجع null لو التلاتة فاضيين (يعني من غير تقسيم) */
+  /* البنود السبعة: بيرجع null لو كلهم فاضيين (يعني من غير تقسيم) */
   function readSplitInputs(){
-    var ids = ["aReg","aUni","aTui"], vals = [], any = false, i, el, raw, n;
+    var ids = ["aTui","aBus","aUni","aTrip","aReg","aBk","aOth"], vals = {}, any = false, i, el, raw, n;
     for(i = 0; i < ids.length; i++){
       el = document.getElementById(ids[i]);
       raw = el ? String(el.value || "").trim() : "";
-      if(raw === ""){ vals.push(0); continue; }
+      if(raw === ""){ vals[SPLIT_KEYS[i]] = 0; continue; }
       any = true;
       n = Number(raw.replace(/[^\d.]/g,""));
-      vals.push((isFinite(n) && n > 0) ? Math.round(n) : 0);
+      vals[SPLIT_KEYS[i]] = (isFinite(n) && n > 0) ? Math.round(n) : 0;
     }
-    return any ? {reg: vals[0], uni: vals[1], tui: vals[2]} : null;
+    return any ? vals : null;
   }
   /* المبلغ المطلوب بيتحسب من الأجزاء أول ما تتكتب */
   function syncAmtFromParts(){
@@ -2019,8 +2044,9 @@ html:not(.has-splash) #splash{display:none}
       if(info) info.textContent = "من غير تقسيم: المبلغ كله على بعضه.";
       return;
     }
-    document.getElementById("aAmount").value = String(p.reg + p.uni + p.tui);
-    if(info) info.textContent = "المجموع " + egp(p.reg + p.uni + p.tui) + " · هيتحفظ للشهر ده بس";
+    var tot = splitSum(p);
+    document.getElementById("aAmount").value = String(tot);
+    if(info) info.textContent = "المجموع " + egp(tot) + " · هيتحفظ للشهر ده بس";
   }
   function afterAmtChange(){
     save();
@@ -2037,7 +2063,7 @@ html:not(.has-splash) #splash{display:none}
     var parts = readSplitInputs();
     var v;
     if(parts){
-      v = parts.reg + parts.uni + parts.tui;
+      v = splitSum(parts);
       if(!(v > 0)){
         err.textContent = "التقسيم كله أصفار. اكتب مبلغ في جزء واحد على الأقل.";
         return;
@@ -2862,9 +2888,7 @@ html:not(.has-splash) #splash{display:none}
       }
       if(sp){
         var lines = "";
-        if(sp.reg) lines += "• رسوم التسجيل: " + egp(sp.reg) + "\n";
-        if(sp.uni) lines += "• الزي: " + egp(sp.uni) + "\n";
-        if(sp.tui) lines += "• المصاريف الدراسية: " + egp(sp.tui) + "\n";
+        SPLIT_KEYS.forEach(function(key){ if(sp[key]) lines += "• " + SPLIT_LABELS[key] + ": " + egp(sp[key]) + "\n"; });
         return "مساء الخير،\nتذكير بسيط بفاتورة شهر " + m + " لـ " + n + ":\n" + lines
           + "الإجمالي المتبقي " + amtTxt + ".\nلو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.\nشكرًا لتعاونك، " + NN + ".";
       }
@@ -3398,21 +3422,22 @@ html:not(.has-splash) #splash{display:none}
       tTot.push([p.name, p.role || "عامل", C(pDays), {v: Math.round(pHours * 100) / 100, s: 4}]);
     });
 
-    var feeTotal = 0, feePaid = 0, feeRows = [], partTot = {reg: 0, uni: 0, tui: 0}, unsplitTotal = 0, exemptCount = 0;
+    var feeTotal = 0, feePaid = 0, feeRows = [], partTot = {tui: 0, bus: 0, uni: 0, trip: 0, reg: 0, bk: 0, oth: 0}, unsplitTotal = 0, exemptCount = 0;
     kids.forEach(function(ch){
       var amt = repFeeOf(mk, ch), got = repPaidAmountOf(mk, ch, amt), left = Math.max(0, amt - got);
       var sp = splitOf(ch.id, mk);
       var exm = isExemptChild(ch);
       if(exm) exemptCount++;
       feeTotal += amt; feePaid += got;
-      if(sp){ partTot.reg += sp.reg; partTot.uni += sp.uni; partTot.tui += sp.tui; }
+      if(sp){ SPLIT_KEYS.forEach(function(key){ partTot[key] += (Number(sp[key]) || 0); }); }
       else unsplitTotal += amt;
       var pmk = repPayMethod(mk, ch.id);
       feeRows.push([ch.name, repGender(ch), M(amt),
                     exm ? "معفي" : (left <= 0 ? "مدفوع" : (got > 0 ? "مدفوع جزئي" : "متأخر")),
                     M(got), M(left),
                     got > 0 ? (pmk ? PAY_LABEL[pmk] : "—") : "",
-                    sp ? M(sp.reg) : "", sp ? M(sp.uni) : "", sp ? M(sp.tui) : "",
+                    sp ? M(sp.tui) : "", sp ? M(sp.bus) : "", sp ? M(sp.uni) : "",
+                    sp ? M(sp.trip) : "", sp ? M(sp.reg) : "", sp ? M(sp.bk) : "", sp ? M(sp.oth) : "",
                     M(Number(ch.fee) || 0), amt === (Number(ch.fee) || 0) ? "" : "متعدل الشهر ده"]);
     });
     var feeSplit = repPaySplit(mk, kids);
@@ -3450,9 +3475,13 @@ html:not(.has-splash) #splash{display:none}
       ["اتحصّل فودافون كاش (جنيه)", M(feeSplit.vf)],
       ["اتحصّل من غير تحديد طريقة (جنيه)", M(feeSplit.other)],
       ["المتأخر (جنيه)", M(feeTotal - feePaid)],
-      ["منها رسوم تسجيل (جنيه)", M(partTot.reg)],
-      ["منها الزي (جنيه)", M(partTot.uni)],
       ["منها المصاريف الدراسية (جنيه)", M(partTot.tui)],
+      ["منها الباص (جنيه)", M(partTot.bus)],
+      ["منها اليونيفورم (جنيه)", M(partTot.uni)],
+      ["منها الرحلات (جنيه)", M(partTot.trip)],
+      ["منها رسوم تسجيل (جنيه)", M(partTot.reg)],
+      ["منها الكتب (جنيه)", M(partTot.bk)],
+      ["منها أخرى (جنيه)", M(partTot.oth)],
       ["من غير تقسيم (جنيه)", M(unsplitTotal)],
       ["المصروفات (جنيه)", M(expTotal)],
       ["الصافي (جنيه)", MB(feePaid - expTotal)]
@@ -3497,18 +3526,18 @@ html:not(.has-splash) #splash{display:none}
 
     /* 4) الفواتير */
     var feeSheet = [[B("الطفل"), B("ولد/بنت"), B("المبلغ المطلوب"), B("الحالة"), B("المدفوع"), B("المتبقي"), B("طريقة الدفع"),
-                     B("رسوم التسجيل"), B("الزي"), B("المصاريف الدراسية"),
+                     B("المصاريف الدراسية"), B("الباص"), B("اليونيفورم"), B("الرحلة"), B("رسوم التسجيل"), B("الكتب"), B("أخرى"),
                      B("المبلغ الشهري"), B("ملاحظة")]];
     feeRows.forEach(function(r){ feeSheet.push(r); });
-    feeSheet.push([B("الإجمالي"), "", MB(feeTotal), "", MB(feePaid), MB(feeTotal - feePaid), "", MB(partTot.reg), MB(partTot.uni), MB(partTot.tui), "", ""]);
-    feeSheet.push([B("اتحصّل"), "", "", "", MB(feePaid), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("منه كاش"), "", "", "", MB(feeSplit.cash), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("منه فودافون كاش"), "", "", "", MB(feeSplit.vf), "", "", "", "", "", "", ""]);
-    if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", "", "", MB(feeSplit.other), "", "", "", "", "", "", ""]);
-    feeSheet.push([B("متأخر"), "", "", "", "", MB(feeTotal - feePaid), "", "", "", "", "", ""]);
-    if(unsplitTotal) feeSheet.push([B("من غير تقسيم"), "", MB(unsplitTotal), "", "", "", "", "", "", "", "", ""]);
-    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", "", "", "", ""]);
-    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 12, 12, 12, 14, 14, 12, 17, 15, 20], rows: feeSheet});
+    feeSheet.push([B("الإجمالي"), "", MB(feeTotal), "", MB(feePaid), MB(feeTotal - feePaid), "", MB(partTot.tui), MB(partTot.bus), MB(partTot.uni), MB(partTot.trip), MB(partTot.reg), MB(partTot.bk), MB(partTot.oth), "", ""]);
+    feeSheet.push([B("اتحصّل"), "", "", "", MB(feePaid), "", "", "", "", "", "", "", "", "", "", ""]);
+    feeSheet.push([B("منه كاش"), "", "", "", MB(feeSplit.cash), "", "", "", "", "", "", "", "", "", "", ""]);
+    feeSheet.push([B("منه فودافون كاش"), "", "", "", MB(feeSplit.vf), "", "", "", "", "", "", "", "", "", "", ""]);
+    if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", "", "", MB(feeSplit.other), "", "", "", "", "", "", "", "", "", "", ""]);
+    feeSheet.push([B("متأخر"), "", "", "", "", MB(feeTotal - feePaid), "", "", "", "", "", "", "", "", "", ""]);
+    if(unsplitTotal) feeSheet.push([B("من غير تقسيم"), "", MB(unsplitTotal), "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+    if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+    sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 12, 12, 12, 14, 17, 14, 14, 12, 14, 14, 12, 15, 20], rows: feeSheet});
 
     /* 5) المصروفات */
     var expSheet = [[B("التاريخ"), B("النوع"), B("البيان"), B("المبلغ")]];
@@ -3908,7 +3937,7 @@ html:not(.has-splash) #splash{display:none}
   document.getElementById("aAmount").addEventListener("keydown", function(e){
     if(e.key === "Enter") saveAmtSheet();
   });
-  ["aReg","aUni","aTui"].forEach(function(id){
+  ["aTui","aBus","aUni","aTrip","aReg","aBk","aOth"].forEach(function(id){
     var el = document.getElementById(id);
     if(!el) return;
     el.addEventListener("input", syncAmtFromParts);
