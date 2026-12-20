@@ -874,6 +874,22 @@ nav button svg{width:19px;height:19px}
         <button type="button" class="btn line sm pick-phone" data-target="stPhone" hidden>من جهات الاتصال</button>
       </div>
       <div class="fl">
+        <label class="field" for="stPhoneM">رقم الأم (اختياري)</label>
+        <input id="stPhoneM" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+        <button type="button" class="btn line sm pick-phone" data-target="stPhoneM" hidden>من جهات الاتصال</button>
+      </div>
+      <div class="fl">
+        <label class="field" for="stPhoneF">رقم الأب (اختياري)</label>
+        <input id="stPhoneF" type="tel" inputmode="tel" autocomplete="off" placeholder="01xxxxxxxxx">
+        <button type="button" class="btn line sm pick-phone" data-target="stPhoneF" hidden>من جهات الاتصال</button>
+      </div>
+      <div class="fl">
+        <label class="field" for="stWa">رقم واتساب للرسائل (اختياري)</label>
+        <input id="stWa" type="tel" inputmode="tel" autocomplete="off" placeholder="لو فاضي، الرسالة تروح على رقم التواصل">
+        <button type="button" class="btn line sm pick-phone" data-target="stWa" hidden>من جهات الاتصال</button>
+        <p class="hint" style="margin:8px 2px 0">رسالة واتساب بتتبعت على الرقم ده لو اتسجل؛ لو فاضي بتتبعت على رقم التواصل.</p>
+      </div>
+      <div class="fl">
         <label class="field" for="stFee">المبلغ الشهري (جنيه)</label>
         <input id="stFee" type="number" inputmode="numeric" min="0" step="50" placeholder="800">
       </div>
@@ -957,7 +973,7 @@ nav button svg{width:19px;height:19px}
     </div>
     <div class="msg-reset"><button class="reset" id="stResetMsgBtn" type="button">رجّع النص الأصلي</button></div>
     <p class="hint" id="stMsgNoPhone" hidden>الطالب ده مفيش عليه رقم، فزر واتساب مش هيفتح. اكتب رقم ولي الأمر من تاب «إضافة طالب» وبعدها ابعت.</p>
-    <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول. وزر واتساب بيبعت النص اللي انت كاتبه، وبيفتح على رقم ولي الأمر اللي في بيانات الطالب.</p>
+    <p class="hint">النص ده مجرد بداية: عدّله أو اكتب رسالتك من الأول. وزر واتساب بيبعت النص اللي انت كاتبه، وبيفتح على رقم واتساب لو مسجل، وإلا على رقم التواصل اللي في بيانات الطالب.</p>
   </section>
 
 </main>
@@ -1599,6 +1615,9 @@ nav button svg{width:19px;height:19px}
           s.students = s.students.filter(function(p){ return p && typeof p === "object" && p.id; });
           s.students.forEach(function(p){
             if(typeof p.phone !== "string") p.phone = "";
+            if(typeof p.phoneM !== "string") p.phoneM = "";
+            if(typeof p.phoneF !== "string") p.phoneF = "";
+            if(typeof p.wa !== "string") p.wa = "";
             p.fee = Number(p.fee) || 0;
           });
           if(!s.sPay || typeof s.sPay !== "object" || Object.prototype.toString.call(s.sPay) === "[object Array]") s.sPay = {};
@@ -3247,9 +3266,14 @@ nav button svg{width:19px;height:19px}
       var fee = stFeeOf(s), isPaid = !!pay[s.id];
       if(isPaid) paidN++;
       var sub = (s.phone ? esc(s.phone) : "من غير رقم") + " · " + (fee ? (egp(fee) + " في الشهر") : "مفيش مبلغ شهري");
+      var fam = [];
+      if(s.phoneM) fam.push("أم: " + esc(s.phoneM));
+      if(s.phoneF) fam.push("أب: " + esc(s.phoneF));
+      if(s.wa) fam.push("واتساب: " + esc(s.wa));
       html += '<div class="row"><div class="avatar">' + esc(initials(s.name)) + '</div>'
         + '<div class="rmain"><div class="rname">' + esc(s.name) + '</div>'
-        + '<div class="rsub">' + sub + '</div></div>'
+        + '<div class="rsub">' + sub + '</div>'
+        + (fam.length ? '<div class="rsub fam">' + fam.join(" · ") + '</div>' : '') + '</div>'
         + '<div class="kid-actions">'
         + '<button class="icon-btn" data-sact="edit" data-id="' + s.id + '">تعديل</button>'
         + '<button class="icon-btn del" data-sact="del" data-id="' + s.id + '">حذف</button>'
@@ -3629,6 +3653,9 @@ nav button svg{width:19px;height:19px}
     document.getElementById("stFormTitle").textContent = s ? "تعديل بيانات الطالب" : "إضافة طالب";
     document.getElementById("stName").value = s ? s.name : "";
     document.getElementById("stPhone").value = s ? (s.phone || "") : "";
+    document.getElementById("stPhoneM").value = s ? (s.phoneM || "") : "";
+    document.getElementById("stPhoneF").value = s ? (s.phoneF || "") : "";
+    document.getElementById("stWa").value = s ? (s.wa || "") : "";
     document.getElementById("stFee").value = s ? (stFeeOf(s) || "") : "";
     setStPay(s ? s.pay : "");
     document.getElementById("stErr").textContent = "";
@@ -3640,6 +3667,9 @@ nav button svg{width:19px;height:19px}
     document.getElementById("stFormTitle").textContent = "إضافة طالب";
     document.getElementById("stName").value = "";
     document.getElementById("stPhone").value = "";
+    document.getElementById("stPhoneM").value = "";
+    document.getElementById("stPhoneF").value = "";
+    document.getElementById("stWa").value = "";
     document.getElementById("stFee").value = "";
     document.getElementById("stErr").textContent = "";
     document.getElementById("stSave").textContent = "حفظ الطالب";
@@ -3648,6 +3678,9 @@ nav button svg{width:19px;height:19px}
   function saveStudentForm(){
     var name = document.getElementById("stName").value.trim();
     var phone = document.getElementById("stPhone").value.trim();
+    var phoneM = document.getElementById("stPhoneM").value.trim();
+    var phoneF = document.getElementById("stPhoneF").value.trim();
+    var waNum = document.getElementById("stWa").value.trim();
     var feeRaw = document.getElementById("stFee").value.trim();
     var err = document.getElementById("stErr");
     if(name.length < 2){ err.textContent = "اكتب اسم الطالب (حرفين على الأقل)."; return; }
@@ -3656,12 +3689,12 @@ nav button svg{width:19px;height:19px}
     fee = Math.round(fee);
     if(stEditId){
       var s = studentById(stEditId);
-      if(s){ s.name = name; s.phone = phone; s.fee = fee; s.pay = stPaySel; }
+      if(s){ s.name = name; s.phone = phone; s.phoneM = phoneM; s.phoneF = phoneF; s.wa = waNum; s.fee = fee; s.pay = stPaySel; }
       toast("تم تعديل بيانات " + name);
     } else {
       studentsList().push({
         id: "s" + Date.now().toString(36) + Math.floor(Math.random() * 1000),
-        name: name, phone: phone, fee: fee, pay: stPaySel, since: dayKey(new Date())
+        name: name, phone: phone, phoneM: phoneM, phoneF: phoneF, wa: waNum, fee: fee, pay: stPaySel, since: dayKey(new Date())
       });
       toast("تمت إضافة " + name);
     }
@@ -3671,6 +3704,9 @@ nav button svg{width:19px;height:19px}
     document.getElementById("stSave").textContent = "حفظ الطالب";
     document.getElementById("stName").value = "";
     document.getElementById("stPhone").value = "";
+    document.getElementById("stPhoneM").value = "";
+    document.getElementById("stPhoneF").value = "";
+    document.getElementById("stWa").value = "";
     document.getElementById("stFee").value = "";
     document.getElementById("stErr").textContent = "";
     renderStudentList();
@@ -4348,7 +4384,7 @@ nav button svg{width:19px;height:19px}
     var txt = box.value;
     var wa = document.getElementById("stWaBtn"), note = document.getElementById("stMsgNoPhone");
     var s = stMsgStudent();
-    var num = s ? digitsPhone(s.phone) : "";
+    var num = s ? waNumber(s) : "";
     if(!num){
       wa.removeAttribute("href");
       wa.classList.add("off");
@@ -5293,6 +5329,9 @@ nav button svg{width:19px;height:19px}
       p.id = String(p.id);
       p.name = String(p.name == null ? "" : p.name).trim() || "بدون اسم";
       p.phone = typeof p.phone === "string" ? p.phone : "";
+      p.phoneM = typeof p.phoneM === "string" ? p.phoneM : "";
+      p.phoneF = typeof p.phoneF === "string" ? p.phoneF : "";
+      p.wa = typeof p.wa === "string" ? p.wa : "";
       p.since = typeof p.since === "string" ? p.since : "";
       p.fee = Number(p.fee) || 0;
     });
