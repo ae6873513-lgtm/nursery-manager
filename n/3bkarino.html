@@ -132,6 +132,7 @@ section[hidden]{display:none}
 .rmain{flex:1 1 auto;min-width:0}
 .rname{font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .rsub{font-size:12px;color:var(--muted);margin-top:1px}
+.rnote{font-size:12px;color:#8a6d3b;margin-top:3px;line-height:1.5;font-weight:600}
 .row.stack{display:block}
 .row.stack .rtop{display:flex;align-items:center;gap:10px}
 .att-sum{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);
@@ -290,6 +291,12 @@ textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,1
 #paysheet input.payamt:focus{outline:2px solid var(--primary);outline-offset:1px}
 .staff-btns{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
 .pill.sal{background:#eef2ff;color:#3730a3;margin-inline-end:5px}
+.pill.exm{background:#eef2ff;color:#3730a3}
+.exm-row{display:flex;align-items:flex-start;gap:9px;margin-top:9px;padding:9px 11px;border:1px solid var(--line);border-radius:12px;background:var(--soft);cursor:pointer}
+#sheet .exm-row input[type="checkbox"]{width:18px;height:18px;min-width:18px;padding:0;margin:1px 0 0;border-radius:4px;accent-color:var(--primary);flex:0 0 auto}
+.exm-row span{font-size:13.5px;font-weight:700;color:var(--primary-dark);line-height:1.5;min-width:0}
+.exm-row small{display:block;font-weight:400;font-size:11.5px;color:var(--muted);margin-top:2px}
+.exm-row.on{border-color:var(--primary);background:#eef2ff}
 .sal-total{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);
   border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:-4px 0 12px;font-size:13px;color:var(--muted)}
 .sal-total b{font-size:15px;color:var(--ink);font-weight:700}
@@ -851,6 +858,16 @@ html:not(.has-splash) #splash{display:none}
     <div class="fl">
       <label class="field" for="fFee">المبلغ الشهري (جنيه)</label>
       <input id="fFee" type="number" inputmode="numeric" min="0" step="50" placeholder="1600">
+      <label class="exm-row" id="fExemptRow" for="fExempt">
+        <input id="fExempt" type="checkbox">
+        <span>معفي من المصاريف
+          <small>الطفل بيتسجل بمبلغ صفر، ومش بيتحسب متأخر ولا ناقص في الفواتير ولا في الإكسل.</small>
+        </span>
+      </label>
+    </div>
+    <div class="fl">
+      <label class="field" for="fNote">ملاحظات (اختياري)</label>
+      <input id="fNote" type="text" autocomplete="off" maxlength="100" placeholder="مثال: خصم أخوات · يتيم · خصم ١٠٪">
     </div>
     <div class="fl">
       <span class="field">طريقة الدفع (اختياري)</span>
@@ -1306,6 +1323,8 @@ html:not(.has-splash) #splash{display:none}
             if(typeof ch.phone !== "string") ch.phone = "";
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
             if(typeof ch.since !== "string") ch.since = "";
+            if(typeof ch.note !== "string") ch.note = "";
+            if(typeof ch.exempt !== "boolean") ch.exempt = false;
           });
           if(Object.prototype.toString.call(s.staff) !== "[object Array]") s.staff = [];
           s.staff = s.staff.filter(function(p){ return p && typeof p === "object" && p.id; });
@@ -1507,6 +1526,12 @@ html:not(.has-splash) #splash{display:none}
   function isAdj(ch){
     var v = amtOverride(ch.id);
     return v !== null && v !== ch.fee;
+  }
+  /* الطفل المعفي من المصاريف: بيتسجل بمبلغ صفر ومعلّم «معفي»، ومش بيتحسب متأخر ولا ناقص.
+     لو اتحط له مبلغ في شهر معين من «تعديل المبلغ»، الشهر ده بس بيتعامل معاه كطفل بيدفع. */
+  function isExemptChild(ch){
+    if(!ch || !ch.exempt) return false;
+    return !(feeOf(ch) > 0);
   }
   function paidOf(ch){
     var f = feeOf(ch);
@@ -1716,7 +1741,7 @@ html:not(.has-splash) #splash{display:none}
   /* ---------- الفواتير ---------- */
   function renderFees(){
     var list = document.getElementById("feeList"), html = "";
-    var due=0, paid=0, total=0, unpaid=0, adjusted=0, partCount=0;
+    var due=0, paid=0, total=0, unpaid=0, adjusted=0, partCount=0, exemptCount=0;
     var lateHtml = "";
     state.children.forEach(function(ch){
       var amt = feeOf(ch), adj = isAdj(ch);
@@ -1727,23 +1752,33 @@ html:not(.has-splash) #splash{display:none}
       var pm = payMethodOf(ch.id);
       var got = paidOf(ch), left = remainingOf(ch);
       var full = left <= 0, partial = (!full && got > 0);
+      var exm = isExemptChild(ch);
+      if(exm){ full = true; partial = false; exemptCount++; }
       paid += got;
       if(!full){ due += left; unpaid++; if(partial) partCount++; }
-      var pill = full
+      var pill = exm
+        ? '<span class="pill exm">معفي من المصاريف</span>'
+        : full
         ? '<span class="pill paid">مدفوع</span>' + (pm ? '<span class="pill pm">' + PAY_LABEL[pm] + '</span>' : '')
         : partial
           ? '<span class="pill part">مدفوع جزئي</span>' + (pm ? '<span class="pill pm">' + PAY_LABEL[pm] + '</span>' : '')
           : '<span class="pill due">متأخر</span>';
-      var btn = full
+      var btn = exm
+        ? ''
+        : full
         ? '<button class="btn muted sm" data-act="unpay" data-id="'+ch.id+'">تراجع</button>'
         : partial
           ? '<button class="btn" data-act="pay" data-id="'+ch.id+'">تحصيل الباقي</button>'
             + '<button class="btn muted sm" data-act="unpay" data-id="'+ch.id+'">تراجع</button>'
           : '<button class="btn" data-act="pay" data-id="'+ch.id+'">تسجيل دفع</button>';
-      var amtLine = partial
+      var amtLine = exm
+        ? '<div class="rsub fee-amt">معفي من المصاريف · مفيش مبلغ مطلوب</div>'
+        : partial
         ? '<div class="rsub fee-amt">متبقي ' + egp(left) + ' من ' + egp(amt) + '</div>'
         : '<div class="rsub fee-amt">' + egp(amt) + '</div>';
-      var foot = adj
+      var foot = exm
+        ? '<span class="lbl">معفي من المصاريف</span>'
+        : adj
         ? '<span class="lbl adj">متعدل الشهر ده · بدل ' + egp(ch.fee) + '</span>'
         : '<span class="lbl">زي المبلغ الشهري</span>';
       html += '<div class="row stack"><div class="rtop">'
@@ -1788,7 +1823,7 @@ html:not(.has-splash) #splash{display:none}
     if(feeListCount) feeListCount.textContent = state.children.length ? "(" + state.children.length + ")" : "";
     document.getElementById("fDue").textContent = due.toLocaleString("en-US");
     document.getElementById("fPaid").textContent = paid.toLocaleString("en-US");
-    document.getElementById("feeTotalLine").textContent = "إجمالي الشهر " + egp(total) + " · " + state.children.length + " طفل";
+    document.getElementById("feeTotalLine").textContent = "إجمالي الشهر " + egp(total) + " · " + state.children.length + " طفل" + (exemptCount ? " · " + exemptCount + " معفي" : "");
     var adjPill = document.getElementById("adjCount");
     adjPill.textContent = adjusted + " متعدل";
     adjPill.hidden = !adjusted;
@@ -2321,14 +2356,16 @@ html:not(.has-splash) #splash{display:none}
     var shown = kidsOf(kidsFilter);
     shown.forEach(function(ch){
       var sub = (ch.cls ? esc(ch.cls) + " · " : "") + (ch.phone ? esc(ch.phone) + " · " : "")
-        + egp(ch.fee) + " في الشهر"
+        + (isExemptChild(ch) ? "معفي من المصاريف" : egp(ch.fee) + " في الشهر")
         + (ch.code ? ' · كود <b dir="ltr">' + esc(ch.code) + '</b>' : "");
       var gTag = ch.g === "m" ? '<span class="pill m">ولد</span>'
                : ch.g === "f" ? '<span class="pill f">بنت</span>'
                : '<button class="pill needg" data-act="edit" data-id="'+ch.id+'">حدد ولد/بنت</button>';
       html += '<div class="row stack"><div class="rtop">'
         + avatarHtml(ch)
-        + '<div class="rmain"><div class="rname">'+esc(ch.name)+' '+gTag+' '+clsTag(ch)+'</div>'
+        + '<div class="rmain"><div class="rname">'+esc(ch.name)+' '+gTag+' '+clsTag(ch)
+        + (isExemptChild(ch) ? ' <span class="pill exm">معفي</span>' : '')+'</div>'
+        + (ch.note ? '<div class="rnote">'+esc(ch.note)+'</div>' : '')
         + '<div class="rsub">'+sub+'</div></div>'
         + '<div class="kid-actions">'
         + '<button class="icon-btn" data-act="card" data-id="'+ch.id+'">كارت</button>'
@@ -2353,6 +2390,24 @@ html:not(.has-splash) #splash{display:none}
   var editId = null;
   var sheetGender = null;
   var sheetPay = null;
+  var sheetExempt = false;
+  function setExempt(on){
+    sheetExempt = !!on;
+    var box = document.getElementById("fExempt");
+    if(box) box.checked = sheetExempt;
+    var row = document.getElementById("fExemptRow");
+    if(row) row.classList.toggle("on", sheetExempt);
+    var fee = document.getElementById("fFee");
+    if(fee){
+      fee.disabled = sheetExempt;
+      if(sheetExempt) fee.value = "0";
+      else if(fee.value === "0") fee.value = "";
+    }
+  }
+  function isExemptChecked(){
+    var box = document.getElementById("fExempt");
+    return !!(box && box.checked);
+  }
   function setPay(p){
     sheetPay = (p === "cash" || p === "vf") ? p : null;
     var box = document.getElementById("fPay");
@@ -2378,6 +2433,8 @@ html:not(.has-splash) #splash{display:none}
     document.getElementById("fName").value = ch ? ch.name : "";
     document.getElementById("fPhone").value = ch ? (ch.phone || "") : "";
     document.getElementById("fFee").value = ch ? ch.fee : "";
+    document.getElementById("fNote").value = ch ? (ch.note || "") : "";
+    setExempt(!!(ch && ch.exempt));
     setGender(ch ? ch.g : "");
     setPay(ch ? ch.pay : "");
     setCls(ch ? (ch.cls || "") : (attFilter || kidsFilter || ""));
@@ -2400,6 +2457,7 @@ html:not(.has-splash) #splash{display:none}
   function openPaySheet(id){
     var ch = childById(id);
     if(!ch) return;
+    if(isExemptChild(ch)){ toast(ch.name + " معفي من المصاريف، مفيش مبلغ مطلوب."); return; }
     payChildId = id;
     var cur = payMethodOf(id);
     var amt = feeOf(ch), got = paidOf(ch), left = remainingOf(ch);
@@ -2465,23 +2523,25 @@ html:not(.has-splash) #splash{display:none}
     var name = document.getElementById("fName").value.trim();
     var phone = document.getElementById("fPhone").value.trim();
     var feeRaw = document.getElementById("fFee").value.trim();
+    var note = String(document.getElementById("fNote").value || "").trim().slice(0, 100);
     var err = document.getElementById("fErr");
     if(name.length < 2){ err.textContent = "اكتب اسم الطفل (حرفين على الأقل)."; return; }
     if(sheetGender !== "m" && sheetGender !== "f"){ err.textContent = "اختار ولد ولا بنت."; return; }
     if(!sheetCls){ err.textContent = "اختار الفصل الأول."; return; }
-    var fee = Number(String(feeRaw).replace(/[^\d.]/g,""));
-    if(!feeRaw || !isFinite(fee) || fee <= 0){ err.textContent = "اكتب المبلغ الشهري بالجنيه (رقم أكبر من صفر)."; return; }
-    fee = Math.round(fee);
+    var exempt = isExemptChecked();
+    var fee = exempt ? 0 : Number(String(feeRaw).replace(/[^\d.]/g,""));
+    if(!exempt && (!feeRaw || !isFinite(fee) || fee <= 0)){ err.textContent = "اكتب المبلغ الشهري بالجنيه (رقم أكبر من صفر)، أو علّم على «معفي من المصاريف»."; return; }
+    fee = exempt ? 0 : Math.round(fee);
     if(editId){
       var ch = childById(editId);
-      if(ch){ ch.name = name; ch.phone = phone; ch.fee = fee; ch.g = sheetGender; ch.pay = sheetPay;
-              ch.cls = sheetCls; ch.photo = sheetPhoto; ch.code = sheetCode || newChildCode(); ch.example = false; }
+      if(ch){ ch.name = name; ch.phone = phone; ch.fee = fee; ch.exempt = exempt; ch.g = sheetGender; ch.pay = sheetPay;
+              ch.cls = sheetCls; ch.photo = sheetPhoto; ch.code = sheetCode || newChildCode(); ch.note = note; ch.example = false; }
       toast("تم تعديل بيانات " + name);
     } else {
       var id = "c" + Date.now().toString(36) + Math.floor(Math.random()*1000);
-      var newCh = {id:id, name:name, phone:phone, fee:fee, g:sheetGender, pay:sheetPay,
+      var newCh = {id:id, name:name, phone:phone, fee:fee, exempt:exempt, g:sheetGender, pay:sheetPay,
                    cls:sheetCls, photo:sheetPhoto, code:sheetCode || newChildCode(),
-                   example:false, since:dayKey(new Date())};
+                   example:false, note:note, since:dayKey(new Date())};
       state.children.push(newCh);
       window.__cardAfterSave = newCh;
       toast("تمت إضافة " + name + " · كود " + newCh.code);
@@ -3288,7 +3348,7 @@ html:not(.has-splash) #splash{display:none}
     var exps = repExpenses(mk);
 
     var totKids = {present: 0, absent: 0};
-    var kidRows = [], dayHead = [B("الاسم"), B("الفصل"), B("الكود"), B("ولد/بنت")], daySub = ["", "", "", ""];
+    var kidRows = [], dayHead = [B("الاسم"), B("الفصل"), B("الكود"), B("ولد/بنت"), B("ملاحظات")], daySub = ["", "", "", "", ""];
     for(var d = 1; d <= nd; d++){
       var wd = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, d).getDay();
       dayHead.push(C(d));
@@ -3300,7 +3360,7 @@ html:not(.has-splash) #splash{display:none}
     kids.forEach(function(ch){
       var r = repChildMarks(mk, ch);
       totKids.present += r.present; totKids.absent += r.absent;
-      var row = [ch.name, ch.cls || "—", ch.code || "", repGender(ch)];
+      var row = [ch.name, ch.cls || "—", ch.code || "", repGender(ch), ch.note || ""];
       for(var d = 1; d <= nd; d++) row.push({v: r.marks[d] || "", s: 4});
       row.push(C(r.present)); row.push(C(r.absent));
       kidRows.push(row);
@@ -3338,16 +3398,18 @@ html:not(.has-splash) #splash{display:none}
       tTot.push([p.name, p.role || "عامل", C(pDays), {v: Math.round(pHours * 100) / 100, s: 4}]);
     });
 
-    var feeTotal = 0, feePaid = 0, feeRows = [], partTot = {reg: 0, uni: 0, tui: 0}, unsplitTotal = 0;
+    var feeTotal = 0, feePaid = 0, feeRows = [], partTot = {reg: 0, uni: 0, tui: 0}, unsplitTotal = 0, exemptCount = 0;
     kids.forEach(function(ch){
       var amt = repFeeOf(mk, ch), got = repPaidAmountOf(mk, ch, amt), left = Math.max(0, amt - got);
       var sp = splitOf(ch.id, mk);
+      var exm = isExemptChild(ch);
+      if(exm) exemptCount++;
       feeTotal += amt; feePaid += got;
       if(sp){ partTot.reg += sp.reg; partTot.uni += sp.uni; partTot.tui += sp.tui; }
       else unsplitTotal += amt;
       var pmk = repPayMethod(mk, ch.id);
       feeRows.push([ch.name, repGender(ch), M(amt),
-                    left <= 0 ? "مدفوع" : (got > 0 ? "مدفوع جزئي" : "متأخر"),
+                    exm ? "معفي" : (left <= 0 ? "مدفوع" : (got > 0 ? "مدفوع جزئي" : "متأخر")),
                     M(got), M(left),
                     got > 0 ? (pmk ? PAY_LABEL[pmk] : "—") : "",
                     sp ? M(sp.reg) : "", sp ? M(sp.uni) : "", sp ? M(sp.tui) : "",
@@ -3372,6 +3434,7 @@ html:not(.has-splash) #splash{display:none}
       ["الشهر", repMonthName(mk)],
       ["تاريخ التصدير", dayKey(new Date())],
       ["عدد الأطفال", kids.length],
+      ["أطفال معفيين من المصاريف", exemptCount],
       ["أيام الحضانة في الشهر", repOpenDays(mk)],
       ["إجمالي أيام الحضور (أطفال)", totKids.present],
       ["إجمالي أيام الغياب (أطفال)", totKids.absent],
@@ -3678,6 +3741,8 @@ html:not(.has-splash) #splash{display:none}
       delete att[id];
       toast("تم إلغاء تسجيل اليوم");
     } else if(act==="pay"){
+      var exCh = childById(id);
+      if(exCh && isExemptChild(exCh)){ toast(exCh.name + " معفي من المصاريف، مفيش مبلغ مطلوب."); return; }
       openPaySheet(id); return;
     } else if(act==="pmethod"){
       openPaySheet(id); return;
@@ -3881,6 +3946,7 @@ html:not(.has-splash) #splash{display:none}
       ch.phone = typeof ch.phone === "string" ? ch.phone : "";
       ch.since = typeof ch.since === "string" ? ch.since : "";
       ch.fee = Number(ch.fee) || 0;
+      ch.note = typeof ch.note === "string" ? ch.note : "";
     });
     if(Object.prototype.toString.call(s.staff) !== "[object Array]") s.staff = [];
     s.staff = s.staff.filter(function(p){ return p && typeof p === "object" && p.id; });
@@ -3955,7 +4021,11 @@ html:not(.has-splash) #splash{display:none}
      ================================================================ */
   var BRANCH = "ar";
   var BRANCHES = {ar: "الحضانة العربية", intl: "الفرع الدولي"};
-  var CLASSES = ["Pre-KG", "KG1 أ", "KG1 ب", "KG2"];
+  /* فصول الفرع العربي وفصول الفرع الدولي.
+     KG1 من غير حرف في العربي بس؛ الفرع الدولي بيفضل على فصوله الأربعة زي ما هي. */
+  var CLASSES_AR = ["Pre-KG", "KG1 أ", "KG1 ب", "KG1", "KG2"];
+  var CLASSES_INTL = ["Pre-KG", "KG1 أ", "KG1 ب", "KG2"];
+  function classesNow(){ return BRANCH === "ar" ? CLASSES_AR : CLASSES_INTL; }
   var attFilter = "", kidsFilter = "";
   var sheetCls = "", sheetPhoto = "", sheetCode = "";
   var currentTab = "att";
@@ -3983,6 +4053,7 @@ html:not(.has-splash) #splash{display:none}
     ensureChildFields();
     attFilter = ""; kidsFilter = "";
     paintBranchBar();
+    fillClassSelect();
     fillChildSelect();
     renderAll();
     showTab(currentTab);
@@ -4005,7 +4076,7 @@ html:not(.has-splash) #splash{display:none}
   }
   function clsChipsHtml(cur){
     var h = '<button type="button" class="chip' + (cur ? "" : " on") + '" data-cls="">الكل <b>' + state.children.length + '</b></button>';
-    CLASSES.forEach(function(c){
+    classesNow().forEach(function(c){
       h += '<button type="button" class="chip' + (cur === c ? " on" : "") + '" data-cls="' + esc(c) + '">'
          + '<span class="clbl" dir="ltr">' + esc(c) + '</span> <b>' + clsCount(c) + '</b></button>';
     });
@@ -4042,6 +4113,8 @@ html:not(.has-splash) #splash{display:none}
       if(typeof ch.cls !== "string"){ ch.cls = ""; changed = true; }
       if(typeof ch.photo !== "string"){ ch.photo = ""; changed = true; }
       if(!ch.code || typeof ch.code !== "string"){ ch.code = newChildCode(); changed = true; }
+      if(typeof ch.note !== "string"){ ch.note = ""; changed = true; }
+      if(typeof ch.exempt !== "boolean"){ ch.exempt = false; changed = true; }
     });
     if(changed) save();
   }
@@ -4214,7 +4287,7 @@ html:not(.has-splash) #splash{display:none}
   function cardsFor(){
     var list = kidsFilter ? kidsOf(kidsFilter) : state.children.slice();
     return list.sort(function(a, b){
-      var ia = CLASSES.indexOf(a.cls || ""), ib = CLASSES.indexOf(b.cls || "");
+      var ia = classesNow().indexOf(a.cls || ""), ib = classesNow().indexOf(b.cls || "");
       if(ia < 0) ia = 99;
       if(ib < 0) ib = 99;
       if(ia !== ib) return ia - ib;
@@ -4254,13 +4327,20 @@ html:not(.has-splash) #splash{display:none}
   }
 
   /* ---------- ربط ---------- */
-  (function(){
+  function fillClassSelect(){
     var sel = document.getElementById("fCls");
-    if(sel){
-      var opts = '<option value="">اختار الفصل</option>';
-      CLASSES.forEach(function(c){ opts += '<option value="' + esc(c) + '" dir="ltr">' + esc(c) + '</option>'; });
-      sel.innerHTML = opts;
-    }
+    if(!sel) return;
+    var opts = '<option value="">اختار الفصل</option>';
+    classesNow().forEach(function(c){ opts += '<option value="' + esc(c) + '" dir="ltr">' + esc(c) + '</option>'; });
+    var keep = sel.value;
+    sel.innerHTML = opts;
+    if(keep && classesNow().indexOf(keep) >= 0) sel.value = keep;
+    else if(keep) sheetCls = "";
+  }
+  fillClassSelect();
+  (function(){
+    var box = document.getElementById("fExempt");
+    if(box) box.addEventListener("change", function(){ setExempt(box.checked); });
   })();
 
   var bar = document.getElementById("branchBar");

@@ -129,6 +129,7 @@ section[hidden]{display:none}
 .rmain{flex:1 1 auto;min-width:0}
 .rname{font-size:15px;font-weight:600;line-height:1.35;overflow-wrap:anywhere}
 .rsub{font-size:12px;color:var(--muted);margin-top:1px}
+.rnote{font-size:12px;color:#8a6d3b;margin-top:3px;line-height:1.5;font-weight:600}
 .row.stack{display:block}
 .row.stack .rtop{display:flex;align-items:center;gap:10px}
 .att-sum{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);
@@ -776,6 +777,10 @@ html:not(.has-splash) #splash{display:none}
       <input id="fFee" type="number" inputmode="numeric" min="0" step="50" placeholder="1600">
     </div>
     <div class="fl">
+      <label class="field" for="fNote">ملاحظات (اختياري)</label>
+      <input id="fNote" type="text" autocomplete="off" maxlength="100" placeholder="مثال: خصم أخوات · يتيم · خصم ١٠٪">
+    </div>
+    <div class="fl">
       <span class="field">طريقة الدفع (اختياري)</span>
       <div class="seg" id="fPay">
         <button type="button" data-p="cash">تحصيل كاش</button>
@@ -1188,6 +1193,7 @@ html:not(.has-splash) #splash{display:none}
             if(typeof ch.phone !== "string") ch.phone = "";
             if(typeof ch.fee !== "number") ch.fee = Number(ch.fee) || 0;
             if(typeof ch.since !== "string") ch.since = "";
+            if(typeof ch.note !== "string") ch.note = "";
           });
           if(Object.prototype.toString.call(s.staff) !== "[object Array]") s.staff = [];
           s.staff = s.staff.filter(function(p){ return p && typeof p === "object" && p.id; });
@@ -2198,6 +2204,7 @@ html:not(.has-splash) #splash{display:none}
       html += '<div class="row stack"><div class="rtop">'
         + '<div class="avatar">'+esc(initials(ch.name))+'</div>'
         + '<div class="rmain"><div class="rname">'+esc(ch.name)+' '+gTag+'</div>'
+        + (ch.note ? '<div class="rnote">'+esc(ch.note)+'</div>' : '')
         + '<div class="rsub">'+sub+'</div></div>'
         + '<div class="kid-actions">'
         + '<button class="icon-btn" data-act="edit" data-id="'+ch.id+'">تعديل</button>'
@@ -2244,6 +2251,7 @@ html:not(.has-splash) #splash{display:none}
     document.getElementById("fName").value = ch ? ch.name : "";
     document.getElementById("fPhone").value = ch ? (ch.phone || "") : "";
     document.getElementById("fFee").value = ch ? ch.fee : "";
+    document.getElementById("fNote").value = ch ? (ch.note || "") : "";
     setGender(ch ? ch.g : "");
     setPay(ch ? ch.pay : "");
     document.getElementById("fErr").textContent = "";
@@ -2328,6 +2336,7 @@ html:not(.has-splash) #splash{display:none}
     var name = document.getElementById("fName").value.trim();
     var phone = document.getElementById("fPhone").value.trim();
     var feeRaw = document.getElementById("fFee").value.trim();
+    var note = String(document.getElementById("fNote").value || "").trim().slice(0, 100);
     var err = document.getElementById("fErr");
     if(name.length < 2){ err.textContent = "اكتب اسم الطفل (حرفين على الأقل)."; return; }
     if(sheetGender !== "m" && sheetGender !== "f"){ err.textContent = "اختار ولد ولا بنت."; return; }
@@ -2336,11 +2345,11 @@ html:not(.has-splash) #splash{display:none}
     fee = Math.round(fee);
     if(editId){
       var ch = childById(editId);
-      if(ch){ ch.name = name; ch.phone = phone; ch.fee = fee; ch.g = sheetGender; ch.pay = sheetPay; ch.example = false; }
+      if(ch){ ch.name = name; ch.phone = phone; ch.fee = fee; ch.g = sheetGender; ch.pay = sheetPay; ch.note = note; ch.example = false; }
       toast("تم تعديل بيانات " + name);
     } else {
       var id = "c" + Date.now().toString(36) + Math.floor(Math.random()*1000);
-      state.children.push({id:id, name:name, phone:phone, fee:fee, g:sheetGender, pay:sheetPay, example:false, since:dayKey(new Date())});
+      state.children.push({id:id, name:name, phone:phone, fee:fee, g:sheetGender, pay:sheetPay, example:false, note:note, since:dayKey(new Date())});
       toast("تمت إضافة " + name);
     }
     save();
@@ -3130,7 +3139,7 @@ html:not(.has-splash) #splash{display:none}
     var exps = repExpenses(mk);
 
     var totKids = {present: 0, absent: 0};
-    var kidRows = [], dayHead = [B("الاسم"), B("ولد/بنت")], daySub = ["", ""];
+    var kidRows = [], dayHead = [B("الاسم"), B("ولد/بنت"), B("ملاحظات")], daySub = ["", "", ""];
     for(var d = 1; d <= nd; d++){
       var wd = new Date(Number(mk.slice(0,4)), Number(mk.slice(5,7)) - 1, d).getDay();
       dayHead.push(C(d));
@@ -3142,7 +3151,7 @@ html:not(.has-splash) #splash{display:none}
     kids.forEach(function(ch){
       var r = repChildMarks(mk, ch);
       totKids.present += r.present; totKids.absent += r.absent;
-      var row = [ch.name, repGender(ch)];
+      var row = [ch.name, repGender(ch), ch.note || ""];
       for(var d = 1; d <= nd; d++) row.push({v: r.marks[d] || "", s: 4});
       row.push(C(r.present)); row.push(C(r.absent));
       kidRows.push(row);
@@ -3667,6 +3676,7 @@ html:not(.has-splash) #splash{display:none}
       ch.phone = typeof ch.phone === "string" ? ch.phone : "";
       ch.since = typeof ch.since === "string" ? ch.since : "";
       ch.fee = Number(ch.fee) || 0;
+      ch.note = typeof ch.note === "string" ? ch.note : "";
     });
     if(Object.prototype.toString.call(s.staff) !== "[object Array]") s.staff = [];
     s.staff = s.staff.filter(function(p){ return p && typeof p === "object" && p.id; });
