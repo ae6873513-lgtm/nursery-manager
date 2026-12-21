@@ -235,6 +235,10 @@ textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,1
 
 .headrow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:2px 2px 8px}
 .headrow .sect-title{margin:0}
+.searchbox{margin:0 2px 10px}
+.searchbox input{width:100%;font:inherit;font-size:15px;padding:12px 14px;border-radius:14px;
+  border:1px solid var(--line);background:#fff;color:var(--ink)}
+.pill.brn{background:#e8eef7;color:#1e3a8a}
 .examples{background:var(--amber-soft);border:1px solid #f2dfa8;border-radius:14px;padding:10px 12px;
   font-size:12.5px;color:#7c5a10;line-height:1.6;margin-bottom:12px}
 .examples b{display:block;font-size:13px;margin-bottom:2px;color:#6b4e0d}
@@ -649,6 +653,10 @@ html:not(.has-splash) #splash{display:none}
     </div>
     <div class="clsbar" id="kidsClsBar"></div>
     <p class="hint" style="margin:0 2px 10px">اضغط على صورة الطفل عشان تضيف صورته من الموبايل، والصورة بتفضل محفوظة مع الطفل وبتظهر في كارت الـQR وفي التصدير.</p>
+    <div class="searchbox">
+      <input id="kidsSearch" type="search" inputmode="search" autocomplete="off"
+             placeholder="ابحث بالاسم أو رقم التليفون أو كود الطفل" aria-label="بحث في الأطفال">
+    </div>
     <div class="examples" id="examplesBox" hidden>
       <b>الأطفال اللي تحت أمثلة للعرض</b>
       تقدر تعدّل أو تحذف أي طفل، أو تمسح الأمثلة وتضيف أطفالك بالاسم والمبلغ الشهري.
@@ -2395,11 +2403,71 @@ html:not(.has-splash) #splash{display:none}
   }
 
   /* ---------- الأطفال ---------- */
+  /* ---------- بحث الأطفال في الحضانة كلها ومنع تكرار التسجيل ---------- */
+  var kidsQuery = "";
+  function normChildName(v){
+    return String(v == null ? "" : v).toLowerCase()
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه")
+      .replace(/[^\w\u0600-\u06FF]+/g, " ")
+      .replace(/\s+/g, " ").trim();
+  }
+  function normPhone(v){
+    var d = digitsOnly(v);
+    if(!d) return "";
+    if(d.indexOf("0020") === 0) d = d.slice(4);
+    else if(d.indexOf("20") === 0 && d.length >= 12) d = d.slice(2);
+    if(d.charAt(0) === "0") d = d.slice(1);
+    return d;
+  }
+  function searchKidsAll(){
+    var out = [];
+    Object.keys(BRANCHES).forEach(function(b){
+      if(b === BRANCH){
+        state.children.forEach(function(ch){ out.push({ch: ch, branch: b}); });
+        return;
+      }
+      var st = null;
+      try{ st = JSON.parse(localStorage.getItem(storeKey(b)) || "null"); }catch(e){ st = null; }
+      if(st && Object.prototype.toString.call(st.children) === "[object Array]"){
+        st.children.forEach(function(ch){ out.push({ch: ch, branch: b}); });
+      }
+    });
+    return out;
+  }
+  function findDuplicateChild(name, phone){
+    var n = normChildName(name), p = normPhone(phone);
+    if(!n || !p) return null;
+    for(var i = 0; i < state.children.length; i++){
+      var ch = state.children[i];
+      if(editId && ch.id === editId) continue;
+      if(normChildName(ch.name) !== n) continue;
+      var nums = [ch.phone, ch.phoneM, ch.phoneF, ch.wa];
+      for(var k = 0; k < nums.length; k++){
+        if(normPhone(nums[k]) === p) return ch;
+      }
+    }
+    return null;
+  }
+
   function renderKids(){
     var list = document.getElementById("kidsList"), html = "";
     paintClsChips("kids");
-    var shown = kidsOf(kidsFilter);
-    shown.forEach(function(ch){
+    var q = normAr(kidsQuery), qd = digitsOnly(kidsQuery);
+    var rows = [];
+    if(q || qd){
+      searchKidsAll().forEach(function(it){
+        var ch = it.ch;
+        if((q && normAr(ch.name).indexOf(q) >= 0)
+          || (qd && digitsOnly([ch.phone, ch.phoneM, ch.phoneF, ch.wa].join(" ")).indexOf(qd) >= 0)
+          || (q && normAr(ch.code).indexOf(q) >= 0)) rows.push(it);
+      });
+    } else {
+      kidsOf(kidsFilter).forEach(function(ch){ rows.push({ch: ch, branch: BRANCH}); });
+    }
+    rows.forEach(function(it){
+      var ch = it.ch, other = it.branch !== BRANCH;
+
       var sub = (ch.cls ? esc(ch.cls) + " · " : "") + (ch.phone ? esc(ch.phone) + " · " : "")
         + (isExemptChild(ch) ? "معفي من المصاريف" : egp(ch.fee) + " في الشهر")
         + (ch.code ? ' · كود <b dir="ltr">' + esc(ch.code) + '</b>' : "");
@@ -2411,26 +2479,31 @@ html:not(.has-splash) #splash{display:none}
                : ch.g === "f" ? '<span class="pill f">بنت</span>'
                : '<button class="pill needg" data-act="edit" data-id="'+ch.id+'">حدد ولد/بنت</button>';
       html += '<div class="row stack"><div class="rtop">'
-        + avatarHtml(ch)
+        + (other ? avatarImg(ch) : avatarHtml(ch))
         + '<div class="rmain"><div class="rname">'+esc(ch.name)+' '+gTag+' '+clsTag(ch)
-        + (isExemptChild(ch) ? ' <span class="pill exm">معفي</span>' : '')+'</div>'
+        + (isExemptChild(ch) ? ' <span class="pill exm">معفي</span>' : '')
+        + (other ? ' <span class="pill brn">'+esc(branchName(it.branch))+'</span>' : '')+'</div>'
         + (ch.note ? '<div class="rnote">'+esc(ch.note)+'</div>' : '')
         + '<div class="rsub">'+sub+'</div>'
         + (fam.length ? '<div class="rsub fam">'+fam.join(" · ")+'</div>' : '') + '</div>'
         + '<div class="kid-actions">'
-        + '<button class="icon-btn" data-act="card" data-id="'+ch.id+'">كارت</button>'
-        + '<button class="icon-btn" data-act="edit" data-id="'+ch.id+'">تعديل</button>'
-        + '<button class="icon-btn del" data-act="del" data-id="'+ch.id+'">حذف</button>'
-        + '</div></div>' + monthLine(ch.id) + '</div>';
+        + (other ? '' : '<button class="icon-btn" data-act="card" data-id="'+ch.id+'">كارت</button>')
+        + '<button class="icon-btn" data-act="'+(other?"editx":"edit")+'" data-id="'+ch.id+'"'+(other?' data-branch="'+esc(it.branch)+'"':'')+'>تعديل</button>'
+        + '<button class="icon-btn del" data-act="'+(other?"delx":"del")+'" data-id="'+ch.id+'"'+(other?' data-branch="'+esc(it.branch)+'"':'')+'>حذف</button>'
+        + '</div></div>' + (other ? '' : monthLine(ch.id)) + '</div>';
     });
-    if(!shown.length && state.children.length){
-      html = '<div class="empty">مفيش أطفال في الفصل ده لسه.</div>';
-    } else if(!state.children.length){
-      html = '<div class="empty">مفيش أطفال مسجلين.<br>ابدأ بأول طفل: الاسم، ولد ولا بنت، رقم ولي الأمر (اختياري)، والمبلغ الشهري.'
-        + '<div><button class="btn" data-act="add">+ إضافة طفل</button></div></div>';
+    if(!rows.length){
+      if(q || qd){
+        html = '<div class="empty">مفيش طفل بالاسم أو الرقم أو الكود ده في الحضانة.</div>';
+      } else if(state.children.length){
+        html = '<div class="empty">مفيش أطفال في الفصل ده لسه.</div>';
+      } else {
+        html = '<div class="empty">مفيش أطفال مسجلين.<br>ابدأ بأول طفل: الاسم، ولد ولا بنت، رقم ولي الأمر (اختياري)، والمبلغ الشهري.'
+          + '<div><button class="btn" data-act="add">+ إضافة طفل</button></div></div>';
+      }
     }
     list.innerHTML = html;
-    document.getElementById("kidsCount").textContent = shown.length ? "(" + shown.length + ")" : "";
+    document.getElementById("kidsCount").textContent = rows.length ? "(" + rows.length + ")" : "";
     var hasExamples = state.children.some(function(ch){ return ch.example; });
     document.getElementById("examplesBox").hidden = !hasExamples;
   }
@@ -2588,6 +2661,15 @@ html:not(.has-splash) #splash{display:none}
     var fee = exempt ? 0 : Number(String(feeRaw).replace(/[^\d.]/g,""));
     if(!exempt && (!feeRaw || !isFinite(fee) || fee <= 0)){ err.textContent = "اكتب المبلغ الشهري بالجنيه (رقم أكبر من صفر)، أو علّم على «معفي من المصاريف»."; return; }
     fee = exempt ? 0 : Math.round(fee);
+    if(!editId){
+      var dupCh = findDuplicateChild(name, phone);
+      if(dupCh){
+        err.textContent = "الطفل ده مسجل بالفعل" + (dupCh.code ? " · كود " + dupCh.code : "")
+          + ": " + dupCh.name + (dupCh.cls ? " (فصل " + dupCh.cls + ")" : "")
+          + ". لو ده طفل تاني فعلاً، حط رقم تليفون مختلف.";
+        return;
+      }
+    }
     if(editId){
       var ch = childById(editId);
       if(ch){ ch.name = name; ch.phone = phone; ch.phoneM = phoneM; ch.phoneF = phoneF; ch.wa = waNum; ch.fee = fee; ch.exempt = exempt; ch.g = sheetGender; ch.pay = sheetPay;
@@ -3790,6 +3872,8 @@ html:not(.has-splash) #splash{display:none}
     var id = b.getAttribute("data-id"), act = b.getAttribute("data-act"), att = todayAtt();
     if(act==="add"){ openSheet(null); return; }
     if(act==="edit"){ openSheet(id); return; }
+    if(act==="editx"){ var xb = b.getAttribute("data-branch"); if(xb && xb !== BRANCH) setBranch(xb); openSheet(id); return; }
+    if(act==="delx"){ var xd = b.getAttribute("data-branch"); if(xd && xd !== BRANCH) setBranch(xd); deleteChild(id); return; }
     if(act==="del"){ deleteChild(id); return; }
     if(act==="amt"){ openAmtSheet(id); return; }
     if(act==="photo"){ pickPhotoFor(id); return; }
@@ -4486,6 +4570,10 @@ html:not(.has-splash) #splash{display:none}
 
   paintBranchBar();
   ensureChildFields();
+
+  /* ---------- البحث في الأطفال ---------- */
+  var ksEl = document.getElementById("kidsSearch");
+  if(ksEl) ksEl.addEventListener("input", function(){ kidsQuery = ksEl.value || ""; renderKids(); });
 
   /* ---------- init ---------- */
   fillChildSelect();
