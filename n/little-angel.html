@@ -2510,14 +2510,14 @@ html:not(.has-splash) #splash{display:none}
   function renderKids(){
     var list = document.getElementById("kidsList"), html = "";
     paintClsChips("kids");
-    var q = normAr(kidsQuery), qd = digitsOnly(kidsQuery);
+    var q = normChildName(kidsQuery), qd = digitsOnly(kidsQuery);
     var rows = [];
     if(q || qd){
       searchKidsAll().forEach(function(it){
         var ch = it.ch;
-        if((q && normAr(ch.name).indexOf(q) >= 0)
+        if((q && normChildName(ch.name).indexOf(q) >= 0)
           || (qd && digitsOnly([ch.phone, ch.phoneM, ch.phoneF, ch.wa].join(" ")).indexOf(qd) >= 0)
-          || (q && normAr(ch.code).indexOf(q) >= 0)) rows.push(it);
+          || (q && normChildName(ch.code).indexOf(q) >= 0)) rows.push(it);
       });
     } else {
       kidsOf(kidsFilter).forEach(function(ch){ rows.push({ch: ch, branch: BRANCH}); });
