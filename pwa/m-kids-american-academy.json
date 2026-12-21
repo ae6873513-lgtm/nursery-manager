@@ -1,0 +1,31 @@
+{
+  "name": "KIDS American Academy",
+  "short_name": "KIDS Academy",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../n/kids-american-academy.html",
+  "scope": "../n/",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-kids-american-academy-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-kids-american-academy-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-kids-american-academy-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

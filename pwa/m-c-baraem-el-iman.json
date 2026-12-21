@@ -1,0 +1,31 @@
+{
+  "name": "براعم الإيمان",
+  "short_name": "براعم الإيما",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../nursery-client.html?n=baraem-el-iman",
+  "scope": "../",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-baraem-el-iman-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-baraem-el-iman-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-baraem-el-iman-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

@@ -3,6 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<!-- PWA: تثبيت النظام كتطبيق على الشاشة الرئيسية -->
+<link rel="manifest" href="pwa/m-first-step.json">
+<link rel="apple-touch-icon" href="pwa/i-first-step-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="الخطوة الأولى">
+
 <!-- ================================================================
      أكواد الحضانات — سطر واحد لكل حضانة
      ----------------------------------------------------------------
@@ -5590,5 +5597,7 @@ nav button svg{width:19px;height:19px}
   });
 })();
 </script>
+<script>/* PWA: service worker للتثبيت فقط — من غير أي كاش، فالصفحة مش هتفتح أوفلاين */
+if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});});}</script>
 </body>
      </html>

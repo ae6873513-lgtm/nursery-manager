@@ -1,0 +1,31 @@
+{
+  "name": "Tweety Kids Academy",
+  "short_name": "Tweety Kids ",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../nursery-client.html?n=tweety-kids",
+  "scope": "../",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-tweety-kids-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-tweety-kids-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-tweety-kids-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

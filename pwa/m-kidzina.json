@@ -1,0 +1,31 @@
+{
+  "name": "حضانة كيدزينا",
+  "short_name": "كيدزينا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../kidzina.html",
+  "scope": "../",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-kidzina-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-kidzina-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-kidzina-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

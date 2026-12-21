@@ -1,0 +1,31 @@
+{
+  "name": "Little Angel Kindergarten",
+  "short_name": "Little Angel",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../n/little-angel.html",
+  "scope": "../n/",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-little-angel-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-little-angel-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-little-angel-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

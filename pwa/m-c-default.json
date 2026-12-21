@@ -1,0 +1,31 @@
+{
+  "name": "نظام الحضانات",
+  "short_name": "نظام الحضانا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../nursery-client.html",
+  "scope": "../",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-c-default-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-c-default-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-c-default-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

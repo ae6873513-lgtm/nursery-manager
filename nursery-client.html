@@ -113,6 +113,15 @@
   })();
 </script>
 <meta name="theme-color" content="#0f766e">
+<!-- PWA: تثبيت النظام كتطبيق على الشاشة الرئيسية (اسم ولوجو الحضانة حسب اللينك) -->
+<link rel="manifest" id="pwa-manifest" href="pwa/m-c-default.json">
+<link rel="apple-touch-icon" id="pwa-icon" href="pwa/i-default-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" id="pwa-title" content="نظام الحضانات">
+<script>var PWA_SLUG_NAMES = {"wonder-land": "وندر لاند أكاديمي للغات", "rawda": "مقرأة الروضة", "baby-sugar": "بيبي شوجر", "baraem-el-iman": "براعم الإيمان", "planet-of-geniuses": "كوكب العباقرة", "nabta": "حضانة نبتة", "british-academy": "الأكاديمية البريطانية للأطفال", "kayan-montessori": "Kayan Montessori Academy", "future-model": "حضانة المستقبل النموذجية الخاصة", "tweety-kids": "Tweety Kids Academy", "le-petit-genie": "Le Petit Génie Académie", "awael-international": "Awael International", "kids-club": "KIDS CLUB"};
+(function(){try{var slug=String(window.__nurserySlug||"");if(!slug||!PWA_SLUG_NAMES[slug])return;var m=document.getElementById("pwa-manifest"),i=document.getElementById("pwa-icon"),t=document.getElementById("pwa-title");m.href="pwa/m-c-"+slug+".json";i.href="pwa/i-"+slug+"-192.png";if(t)t.setAttribute("content",PWA_SLUG_NAMES[slug]);}catch(e){}})();</script>
+
 <title>حضانة نجوم — أداة إدارة الحضانة</title>
 <style>
 :root{
@@ -4008,5 +4017,7 @@ html:not(.has-splash) #splash{display:none}
   });
 })();
 </script>
+<script>/* PWA: service worker للتثبيت فقط — من غير أي كاش، فالصفحة مش هتفتح أوفلاين */
+if('serviceWorker' in navigator){addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(function(){});});}</script>
 </body>
      </html>

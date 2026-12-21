@@ -1,0 +1,31 @@
+{
+  "name": "كوكب العباقرة",
+  "short_name": "كوكب العباقرة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../n/planet-of-geniuses.html",
+  "scope": "../n/",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-planet-of-geniuses-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-planet-of-geniuses-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-planet-of-geniuses-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

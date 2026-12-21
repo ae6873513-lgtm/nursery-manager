@@ -1,0 +1,31 @@
+{
+  "name": "الأكاديمية البريطانية للأطفال",
+  "short_name": "الأكاديمية ا",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "../nursery-client.html?n=british-academy",
+  "scope": "../",
+  "display": "standalone",
+  "theme_color": "#0f766e",
+  "background_color": "#f4f6f5",
+  "icons": [
+    {
+      "src": "i-british-academy-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-british-academy-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "i-british-academy-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
