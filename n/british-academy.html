@@ -1094,6 +1094,9 @@ html:not(.has-splash) #splash{display:none}
     if(gate && gate.parentNode) gate.parentNode.removeChild(gate);
     /* الأداة بتبدأ بعد ما الكود يتأكد، ومخزن البيانات بيتحدد من الكود */
     if(typeof window.__nurseryBoot === "function") window.__nurseryBoot();
+    /* الدخول الفعلي: العدّاد بيتبعت من هنا بس، مش وقت تحميل الصفحة */
+    window.__nurseryOpen = true;
+    try{ if(typeof window.__nurseryUsagePing === "function") window.__nurseryUsagePing(); }catch(e){}
   }
 
   /* ---------- لينك الحضانة: شاشة ترحيب بالاسم واللوجو، والكود بعدها ----------
@@ -4178,25 +4181,35 @@ html:not(.has-splash) #splash{display:none}
   if(window.NURSERY_CODE) boot();
 })();
 </script>
-<script>/* إحصاء داخلي: فتح الصفحة + عدد السجلات المحلية (رقم فقط، من غير أي أسماء) */
+<script>/* إحصاء داخلي: بيسجّل الدخول الفعلي بس (بعد ما الكود يتقبل) + عدد السجلات المحلية (رقم فقط، من غير أي أسماء) */
 (function(){try{
  if(/[?&]instinct=1(?:&|$)/.test(location.search))return;
- var U="https://nursery-usage.ae6873513.workers.dev/p", SLUG="british-academy", c=0, k, key, st, pref="nursery-store-"+String(window.NURSERY_CODE||""), keys=[], own=false;
- try{
-   for(k=0;k<localStorage.length;k++){
-     key=localStorage.key(k)||"";
-     if(key.indexOf("nursery-store-")!==0) continue;
-     if(key===pref) own=true;
-     keys.push(key);
-   }
-   if(own) keys=[pref];
-   for(k=0;k<keys.length;k++){
-     st=JSON.parse(localStorage.getItem(keys[k])||"{}")||{};
-     if(st.children&&st.children.length) c+=st.children.length;
-     if(st.students&&st.students.length) c+=st.students.length;
-   }
- }catch(e){}
- try{ fetch(U,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({n:SLUG,c:c})}); }catch(e){}
+ var U="https://nursery-usage.ae6873513.workers.dev/p", SLUG="british-academy", sent=false;
+ /* بيتنادى من openApp() بس — يعني بعد قبول الكود أو رجوع جلسة سارية.
+    تحميل الصفحة لوحده (شاشة الكود أو شاشة انتهاء الاشتراك) مش بيسجّل أي حاجة. */
+ window.__nurseryUsagePing=function(){
+   if(sent) return;
+   var slug=String(SLUG||""); if(!slug) return;
+   sent=true;
+   var c=0, k, key, st, pref="nursery-store-"+String(window.NURSERY_CODE||""), keys=[], own=false;
+   try{
+     for(k=0;k<localStorage.length;k++){
+       key=localStorage.key(k)||"";
+       if(key.indexOf("nursery-store-")!==0) continue;
+       if(key===pref) own=true;
+       keys.push(key);
+     }
+     if(own) keys=[pref];
+     for(k=0;k<keys.length;k++){
+       st=JSON.parse(localStorage.getItem(keys[k])||"{}")||{};
+       if(st.children&&st.children.length) c+=st.children.length;
+       if(st.students&&st.students.length) c+=st.students.length;
+     }
+   }catch(e){}
+   try{ fetch(U,{method:"POST",mode:"no-cors",keepalive:true,headers:{"Content-Type":"text/plain"},body:JSON.stringify({n:slug,c:c})}); }catch(e){}
+ };
+ /* لو التطبيق فتح قبل ما السكريبت ده يتحمّل (جلسة سارية في نفس التاب) */
+ if(window.__nurseryOpen) window.__nurseryUsagePing();
 }catch(e){}
 })();</script>
 <style>
