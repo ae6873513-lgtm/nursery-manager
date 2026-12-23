@@ -29,7 +29,7 @@
      التاريخ ممكن يكون يوم بس (2026-12-21) أو تاريخ ووقت بالظبط (زي اللي تحت)
      والكود بيقف لوحده بعد الوقت ده لحد ما الاشتراك يتفعل. */
   var NURSERY_CODES = {
-    "3BKARINO-1500": ["أكاديمية عبقرينو", "2026-12-22T23:59:00+02:00"],
+    "3BKARINO-1500": ["أكاديمية عبقرينو", "2026-12-23T23:59:00+02:00"],
   };
 
   /* ================================================================
@@ -416,6 +416,23 @@ textarea.msgbox:focus{border-color:var(--primary);box-shadow:0 0 0 3px rgba(15,1
 #esheet .sheet-actions{display:flex;gap:8px;margin-top:6px}
 #esheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
 
+/* ---------- كشف حساب ولي الأمر ---------- */
+#stmtSheet{position:fixed;inset:0;z-index:60;display:none}
+#stmtSheet.on{display:block}
+#stmtSheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
+#stmtSheet .panel{position:absolute;inset-inline:0;bottom:0;background:#fff;border-radius:18px 18px 0 0;
+  padding:16px 16px calc(16px + env(safe-area-inset-bottom));box-shadow:0 -8px 30px rgba(0,0,0,.18);
+  max-height:92vh;overflow:auto;max-width:640px;margin:0 auto}
+#stmtSheet h3{margin:0 0 4px;font-size:16px}
+#stmtSheet .sub{font-size:12.5px;color:var(--muted);margin:0 2px 12px;line-height:1.7}
+#stmtSheet .stats{margin:0 0 12px}
+#stmtSheet .stmt-rows{display:flex;flex-direction:column;gap:8px}
+#stmtSheet .stmt-note{font-size:12px;color:var(--muted);margin:10px 2px 0;line-height:1.7}
+#stmtSheet .sheet-actions{display:flex;gap:8px;margin-top:12px}
+#stmtSheet .sheet-actions .btn{flex:1 1 0;padding:12px;text-align:center}
+#stmtSheet .stmt-close{display:block;width:100%;margin-top:8px;padding:12px;text-align:center}
+#feeList .fee-foot{flex-wrap:wrap;row-gap:6px}
+.kid-stmt{margin-top:9px;padding-top:8px;border-top:1px dashed var(--line);display:flex;justify-content:flex-end}
 #asheet{position:fixed;inset:0;z-index:60;display:none}
 #asheet.on{display:block}
 #asheet .back{position:absolute;inset:0;background:rgba(12,26,24,.45)}
@@ -1101,6 +1118,26 @@ html:not(.has-splash) #splash{display:none}
   </div>
 </div>
 
+
+<div id="stmtSheet" aria-hidden="true">
+  <div class="back" id="stmtSheetBack"></div>
+  <div class="panel" role="dialog" aria-modal="true" aria-labelledby="stmtSheetTitle">
+    <h3 id="stmtSheetTitle">كشف حساب</h3>
+    <p class="sub" id="stmtSheetSub">—</p>
+    <div class="stats">
+      <div class="stat"><span class="n" id="stmtFee">0</span><span class="l">المطلوب (جنيه)</span></div>
+      <div class="stat ok"><span class="n" id="stmtPaid">0</span><span class="l">المدفوع (جنيه)</span></div>
+      <div class="stat warn"><span class="n" id="stmtLeft">0</span><span class="l">المتبقي (جنيه)</span></div>
+    </div>
+    <div class="stmt-rows" id="stmtSheetRows"></div>
+    <p class="stmt-note" id="stmtSheetNote" hidden>مفيش رقم ولي أمر مسجل للطفل ده. سجّله من بيانات الطفل عشان تقدر تبعته على واتساب.</p>
+    <div class="sheet-actions">
+      <button class="btn line" id="stmtSheetCopy" type="button">نسخ الكشف</button>
+      <a class="btn" id="stmtSheetWa" target="_blank" rel="noopener">إرسال على واتساب</a>
+    </div>
+    <button class="btn muted stmt-close" id="stmtSheetClose" type="button">إغلاق</button>
+  </div>
+</div>
 
 <div id="toast" role="status" aria-live="polite"></div>
 
@@ -1890,6 +1927,7 @@ html:not(.has-splash) #splash{display:none}
         + '<div class="fee-foot">' + foot
         + (got > 0 ? '<button class="icon-btn" data-act="pmethod" data-id="'+ch.id+'">طريقة الدفع: ' + PAY_LABEL[pm] + '</button>' : '')
         + '<button class="icon-btn" data-act="amt" data-id="'+ch.id+'">تعديل المبلغ</button>'
+        + '<button class="icon-btn" data-act="stmt" data-id="'+ch.id+'">كشف حساب</button>'
         + '</div></div>';
       if(!full){
         lateHtml += '<div class="row stack"><div class="rtop">'
@@ -2546,7 +2584,8 @@ html:not(.has-splash) #splash{display:none}
         + (other ? '' : '<button class="icon-btn" data-act="card" data-id="'+ch.id+'">كارت</button>')
         + '<button class="icon-btn" data-act="'+(other?"editx":"edit")+'" data-id="'+ch.id+'"'+(other?' data-branch="'+esc(it.branch)+'"':'')+'>تعديل</button>'
         + '<button class="icon-btn del" data-act="'+(other?"delx":"del")+'" data-id="'+ch.id+'"'+(other?' data-branch="'+esc(it.branch)+'"':'')+'>حذف</button>'
-        + '</div></div>' + (other ? '' : monthLine(ch.id)) + '</div>';
+        + '</div></div>' + (other ? '' : monthLine(ch.id))
+        + (other ? '' : '<div class="kid-stmt"><button class="icon-btn" data-act="stmt" data-id="'+ch.id+'">كشف حساب</button></div>') + '</div>';
     });
     if(!rows.length){
       if(q || qd){
@@ -2807,6 +2846,7 @@ html:not(.has-splash) #splash{display:none}
   var DEFAULT_TPLS = [
     {key:"absent", name:"غياب"},
     {key:"late",   name:"تأخير السداد"},
+    {key:"stmt",   name:"كشف حساب"},
     {key:"bring",  name:"إحضار حاجات"},
     {key:"thanks", name:"شكر"},
     {key:"daily",  name:"تقرير اليوم"}
@@ -2885,7 +2925,7 @@ html:not(.has-splash) #splash{display:none}
     list.forEach(function(t){
       var b = '<button class="chip' + (t.key === tpl ? ' on' : '') + '" data-tpl="' + esc(t.key) + '">' + esc(t.name) + '</button>';
       html += b;
-      if(t.key !== "daily") htmlAll += b;   /* تقرير اليوم لطفل واحد بس */
+      if(t.key !== "daily" && t.key !== "stmt") htmlAll += b;   /* تقرير اليوم وكشف الحساب لطفل واحد بس */
     });
     var el = document.getElementById("tplChips");
     if(el) el.innerHTML = html;
@@ -3071,6 +3111,7 @@ html:not(.has-splash) #splash{display:none}
     if(!ch) return "مفيش أطفال لسه. أضف طفل من تاب الأطفال، والرسالة هتتكتب باسمه أوتوماتيك.";
     var n = ch.name, m = MONTHS[today.getMonth()], NN = (window.NURSERY_NAME || "أكاديمية عبقرينو");
     if(TK === "daily") return dailyReportText(ch);
+    if(TK === "stmt") return stmtText(ch);
     var g = (ch.g === "m" || ch.g === "f") ? ch.g : "";
     if(TK==="absent"){
       if(g === "m"){
@@ -3266,7 +3307,7 @@ html:not(.has-splash) #splash{display:none}
   }
   function setMsgMode(m){
     msgMode = (m === "all") ? "all" : "one";
-    if(msgMode === "all" && tpl === "daily") tpl = "absent";
+    if(msgMode === "all" && (tpl === "daily" || tpl === "stmt")) tpl = "absent";
     var one = document.getElementById("msgOne"), all = document.getElementById("msgAll");
     if(one) one.hidden = (msgMode !== "one");
     if(all) all.hidden = (msgMode !== "all");
@@ -3942,6 +3983,140 @@ html:not(.has-splash) #splash{display:none}
 
   /* ---------- tabs ---------- */
   var TABS = {att:"tab-att", kids:"tab-kids", staff:"tab-staff", fee:"tab-fee", exp:"tab-exp", msg:"tab-msg", rep:"tab-rep"};
+  /* ---------- كشف حساب ولي الأمر ----------
+     بيتبني من نفس بيانات الفواتير والمدفوعات اللي على الجهاز، من غير أي إدخال جديد.
+     الشهور هي نفس شهور تصدير الشهر (أي شهر فيه بيانات + الشهر الحالي)، والطفل بيتحسب
+     من الشهر اللي اتسجل فيه. المطلوب = المبلغ الشهري بعد خصم الإخوة (أو مبلغ الشهر
+     لو اتعدّل)، والمدفوع = مجموع الدفعات المسجلة، والمتبقي = الفرق. */
+  function stmtMonthsOf(ch){
+    var out = [];
+    if(!ch) return out;
+    repMonths().forEach(function(mk){
+      var since = ch.since ? String(ch.since) : "";
+      if(since && since > repLastDay(mk)) return;   /* الطفل ما كانش اتسجل في الشهر ده */
+      out.push(mk);
+    });
+    return out.reverse();                            /* من الأقدم للأحدث */
+  }
+  function stmtRowsOf(ch){
+    var rows = [];
+    stmtMonthsOf(ch).forEach(function(mk){
+      var fee = repFeeOf(mk, ch);
+      var paid = repPaidAmountOf(mk, ch, fee);
+      rows.push({mk:mk, fee:fee, paid:paid, left:Math.max(0, fee - paid)});
+    });
+    return rows;
+  }
+  function stmtTotalsOf(rows){
+    var t = {fee:0, paid:0, left:0};
+    (rows || []).forEach(function(r){ t.fee += r.fee; t.paid += r.paid; t.left += r.left; });
+    return t;
+  }
+  function stmtViewOf(ch){
+    var rows = stmtRowsOf(ch);
+    /* الطفل المعفي من المصاريف (في النسخ اللي فيها الخانة دي) مش عليه مبالغ */
+    var exempt = (typeof isExemptChild === "function") && isExemptChild(ch);
+    if(exempt) rows = rows.filter(function(r){ return r.fee > 0; });
+    return {rows: rows, exempt: exempt, t: stmtTotalsOf(rows)};
+  }
+  function stmtText(ch){
+    if(!ch) return "";
+    var v = stmtViewOf(ch), rows = v.rows, t = v.t;
+    var NN = (window.NURSERY_NAME || "حضانة نجوم");
+    var out = [];
+    out.push("مساء الخير،");
+    out.push("كشف حساب " + ch.name + " مع " + NN + ":");
+    rows.forEach(function(r){
+      var line = "• " + repMonthName(r.mk) + ": المطلوب " + egp(r.fee) + "، المدفوع " + egp(r.paid);
+      if(r.left > 0) line += "، المتبقي " + egp(r.left);
+      out.push(line);
+    });
+    if(rows.length){
+      out.push("");
+      out.push("إجمالي المطلوب: " + egp(t.fee));
+      out.push("إجمالي المدفوع: " + egp(t.paid));
+      if(t.left > 0){
+        out.push("المتبقي: " + egp(t.left) + ".");
+        out.push("لو تحب نقسمها على دفعتين مفيش أي مشكلة، قولنا ونجهزها.");
+      } else {
+        out.push("الحساب مسدد بالكامل، شكرًا لتعاونكم.");
+      }
+    } else if(v.exempt){
+      out.push("الطفل معفي من المصاريف، مفيش أي مبالغ مطلوبة عليه.");
+    } else {
+      out.push("مفيش فواتير مسجلة للطفل ده لحد دلوقتي.");
+    }
+    out.push("تحياتنا، " + NN + ".");
+    return out.join("\n");
+  }
+
+  var stmtId = null;
+  function stmtSheetRender(){
+    var ch = childById(stmtId), box = document.getElementById("stmtSheetRows");
+    if(!ch || !box) return;
+    var v = stmtViewOf(ch), rows = v.rows, t = v.t;
+    document.getElementById("stmtSheetTitle").textContent = "كشف حساب " + ch.name;
+    document.getElementById("stmtSheetSub").textContent = rows.length
+      ? ("الشهور المسجلة: من " + repMonthName(rows[0].mk) + " لـ " + repMonthName(rows[rows.length-1].mk))
+      : (v.exempt ? "الطفل معفي من المصاريف" : "لسه مفيش فواتير مسجلة للطفل ده.");
+    document.getElementById("stmtFee").textContent = money(t.fee);
+    document.getElementById("stmtPaid").textContent = money(t.paid);
+    document.getElementById("stmtLeft").textContent = money(t.left);
+    var html = "";
+    rows.slice().reverse().forEach(function(r){       /* الأحدث فوق */
+      var sp = splitOf(ch.id, r.mk);
+      var pill = r.left <= 0 ? '<span class="pill paid">مدفوع</span>'
+               : (r.paid > 0 ? '<span class="pill part">مدفوع جزئي</span>'
+                             : '<span class="pill due">متأخر</span>');
+      html += '<div class="row stack"><div class="rtop">'
+        + '<div class="rmain"><div class="rname">' + repMonthName(r.mk) + '</div>'
+        + '<div class="rsub">المطلوب ' + money(r.fee) + ' · المدفوع ' + money(r.paid) + '</div>'
+        + (r.left > 0 ? '<div class="rsub fee-amt">المتبقي ' + money(r.left) + ' جنيه</div>' : '')
+        + (sp ? '<div class="splitline">' + splitPartsText(sp) + '</div>' : '')
+        + '</div>' + pill + '</div></div>';
+    });
+    box.innerHTML = html || ('<div class="empty">'
+      + (v.exempt ? "الطفل معفي من المصاريف، مفيش مبالغ مطلوبة عليه."
+                  : "مفيش فواتير لسه. أول ما تسجّل دفع من تاب الفواتير الكشف هيتكوّن لوحده.") + '</div>');
+    var num = waNumber(ch), wa = document.getElementById("stmtSheetWa"), note = document.getElementById("stmtSheetNote");
+    if(wa){
+      if(num){
+        wa.href = "https://wa.me/" + num + "?text=" + encodeURIComponent(stmtText(ch));
+        wa.hidden = false;
+        if(note) note.hidden = true;
+      } else {
+        wa.removeAttribute("href");
+        wa.hidden = true;
+        if(note) note.hidden = false;
+      }
+    }
+  }
+  function openStmtSheet(id){
+    if(!childById(id)) return;
+    stmtId = id;
+    stmtSheetRender();
+    var sh = document.getElementById("stmtSheet");
+    if(!sh) return;
+    sh.classList.add("on");
+    sh.setAttribute("aria-hidden","false");
+  }
+  function closeStmtSheet(){
+    var sh = document.getElementById("stmtSheet");
+    if(!sh) return;
+    sh.classList.remove("on");
+    sh.setAttribute("aria-hidden","true");
+    stmtId = null;
+  }
+  function copyStmt(){
+    var ch = childById(stmtId);
+    if(!ch) return;
+    var txt = stmtText(ch);
+    function done(){ toast("تم نسخ كشف الحساب"); }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(txt).then(done, function(){ fallbackCopy(txt, done); });
+    } else fallbackCopy(txt, done);
+  }
+
   function showTab(name){
     currentTab = name;
     Object.keys(TABS).forEach(function(k){
@@ -3972,6 +4147,7 @@ html:not(.has-splash) #splash{display:none}
     if(act==="delx"){ var xd = b.getAttribute("data-branch"); if(xd && xd !== BRANCH) setBranch(xd); deleteChild(id); return; }
     if(act==="del"){ deleteChild(id); return; }
     if(act==="amt"){ openAmtSheet(id); return; }
+    if(act==="stmt"){ openStmtSheet(id); return; }
     if(act==="photo"){ pickPhotoFor(id); return; }
     if(act==="card"){ var cch = childById(id); if(cch) printCards([cch]); return; }
     if(act==="in"){
@@ -4016,6 +4192,9 @@ html:not(.has-splash) #splash{display:none}
     el.addEventListener("change", function(){ bulkTouch[k] = true; });
   });
   document.getElementById("clearExamplesBtn").addEventListener("click", clearExamples);
+  document.getElementById("stmtSheetClose").addEventListener("click", closeStmtSheet);
+  document.getElementById("stmtSheetBack").addEventListener("click", closeStmtSheet);
+  document.getElementById("stmtSheetCopy").addEventListener("click", copyStmt);
   document.getElementById("paysheetCancel").addEventListener("click", closePaySheet);
   document.getElementById("paysheetBack").addEventListener("click", closePaySheet);
   document.getElementById("paysheetOpts").addEventListener("click", function(ev){
