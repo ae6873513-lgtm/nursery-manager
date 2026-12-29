@@ -385,7 +385,7 @@ html.demo-locked,html.demo-locked body{overflow:hidden}
       <svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 5.6 6.1.8-4.5 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.3 8.9l6.1-.8z"/></svg>
     </div>
     <h1>أداة إدارة الحضانة</h1>
-    <p class="gsub">ده عرض تجريبي للنظام. اكتب كود الدخول اللي وصلك عشان تفتحه وتشوف البرنامج.</p>
+    <p class="gsub">ده عرض تجريبي للنظام. اكتب كود الدخول اللي وصلك عشان تفتحه وتشوف البرنامج. التجربة 7 أيام على الجهاز من أول مرة تفتح.</p>
     <input class="ginput" id="gateCode" type="text" inputmode="text" spellcheck="false"
            autocapitalize="characters" autocomplete="off" placeholder="كود الدخول" aria-label="كود الدخول">
     <div class="gerr" id="gateErr" role="alert"></div>
@@ -846,7 +846,8 @@ html.demo-locked,html.demo-locked body{overflow:hidden}
 <script>
 /* ---------- بوابة كود النموذج التجريبي ----------
    الكود نفسه مش مكتوب في الصفحة، الصفحة بتقارن بصمته بس.
-   الكود بيتفضل مفتوح في نفس التاب لحد ما يتقفل. */
+   الكود بيتفضل مفتوح في نفس التاب لحد ما يتقفل.
+   التجربة ٧ أيام على نفس الجهاز، العدّاد بيبدأ أول مرة يتفتح بالكود. */
 (function(){
   var gate  = document.getElementById("gate");
   var form  = document.getElementById("gateForm");
@@ -854,20 +855,64 @@ html.demo-locked,html.demo-locked body{overflow:hidden}
   var err   = document.getElementById("gateErr");
   var btn   = form ? form.querySelector('button[type="submit"]') : null;
   var SKEY  = "nursery-demo-unlock";
-  var EXPECT = 2556567882;   /* بصمة الكود الصح */
+  var TKEY  = "nursery-demo-trial-start";   /* أول مرة اتفتح فيها على الجهاز ده */
+  var TRIAL_DAYS = 7;
+  var DAY = 86400000;
+  var EXPECT = 1451666004;   /* بصمة الكود الصح */
   var tries = 0, lockUntil = 0;
 
   function norm(s){ return String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, ""); }
   function fp(s){ var h = 5381, i; for(i = 0; i < s.length; i++){ h = (h * 33 + s.charCodeAt(i)) >>> 0; } return h; }
+
+  /* التجربة ٧ أيام على نفس الجهاز: بنسجل وقت أول فتح بالكود، وبعدها العدّاد بيمشي
+     ومش بيفتح تاني بعد ما المدة تخلص. */
+  function trialStart(){
+    try{
+      var v = localStorage.getItem(TKEY);
+      var n = parseInt(v, 10);
+      return isFinite(n) && n > 0 ? n : 0;
+    }catch(e){ return 0; }
+  }
+  function trialLeft(){
+    var s = trialStart();
+    if(!s) return null;
+    return TRIAL_DAYS * DAY - (Date.now() - s);
+  }
+  function leftLabel(ms){
+    var d = Math.ceil(ms / DAY);
+    if(d <= 0) return "";
+    if(d === 1) return "باقي يوم واحد";
+    if(d === 2) return "باقي يومين";
+    if(d >= 3 && d <= 10) return "باقي " + d + " أيام";
+    return "باقي " + d + " يوم";
+  }
+  function showExpired(){
+    var card = document.getElementById("gateForm");
+    if(!card) return;
+    card.innerHTML = '<span class="gchip">نموذج تجريبي</span>'
+      + '<div class="gmark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M12 2.5l2.6 5.6 6.1.8-4.5 4.2 1.1 6-5.3-3-5.3 3 1.1-6L3.3 8.9l6.1-.8z"></path></svg></div>'
+      + '<h1>التجربة خلصت</h1>'
+      + '<p class="gsub">مدة التجربة (' + TRIAL_DAYS + ' أيام) خلصت على الجهاز ده. عشان تفتح النظام لحضانتك كلّم اللي بعتلك اللينك.</p>'
+      + '<p class="gfoot">بيانات التجربة لسه محفوظة على الجهاز.</p>';
+  }
 
   function unlock(){
     document.documentElement.className = String(document.documentElement.className || "")
       .replace(/\bdemo-locked\b/g, "").replace(/\s+/g, " ").trim();
     if(gate && gate.parentNode) gate.parentNode.removeChild(gate);
     try{ sessionStorage.setItem(SKEY, "1"); }catch(e){}
+    var l = trialLeft();
+    var chip = document.querySelector(".demo-chip");
+    if(chip && l !== null && l > 0){ chip.textContent = "نموذج تجريبي · " + leftLabel(l); }
   }
 
-  try{ if(sessionStorage.getItem(SKEY) === "1"){ unlock(); return; } }catch(e){}
+  var left = trialLeft();
+  if(left !== null && left <= 0){
+    document.documentElement.classList.add("demo-locked");
+    showExpired();
+    return;
+  }
+  try{ if(left !== null && sessionStorage.getItem(SKEY) === "1"){ unlock(); return; } }catch(e){}
   document.documentElement.classList.add("demo-locked");
 
   function fail(msg){
@@ -879,6 +924,8 @@ html.demo-locked,html.demo-locked body{overflow:hidden}
   if(form) form.addEventListener("submit", function(ev){
     ev.preventDefault();
     var now = Date.now();
+    var leftNow = trialLeft();
+    if(leftNow !== null && leftNow <= 0){ showExpired(); return; }
     if(now < lockUntil){
       fail("محاولات كتير. استنى " + Math.ceil((lockUntil - now) / 1000) + " ثانية وحاول تاني.");
       return;
@@ -886,6 +933,7 @@ html.demo-locked,html.demo-locked body{overflow:hidden}
     var typed = norm(input.value);
     if(!typed){ fail("اكتب الكود الأول."); return; }
     if(typed.length >= 4 && fp(typed) === EXPECT){
+      if(!trialStart()){ try{ localStorage.setItem(TKEY, String(Date.now())); }catch(e){} }
       unlock();
       return;
     }
