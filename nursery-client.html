@@ -1622,7 +1622,10 @@ html:not(.has-splash) #splash{display:none}
      والنهاردة مايتحسبش غياب لحد ما اليوم يخلص. */
   function isOpenDay(dk){
     var recs = state.att[dk] || {}, k;
-    for(k in recs){ if(recs[k] && recs[k].in) return true; }
+    for(k in recs){
+      var rr = recs[k];
+      if(rr && (rr === true || (typeof rr === "object" ? rr.in : (rr === "present" || rr === "in")))) return true;
+    }
     return false;
   }
   function monthOpenDays(){
@@ -1642,7 +1645,8 @@ html:not(.has-splash) #splash{display:none}
       if(!isOpenDay(dk)) return;             /* الحضانة كانت مقفولة */
       s.open++;
       var rec = (state.att[dk] || {})[chId];
-      if(rec && rec.in) s.present++;
+      var here3 = !!(rec && (rec === true || (typeof rec === "object" ? rec.in : (rec === "present" || rec === "in"))));
+      if(here3) s.present++;
       else if(dk !== TK) s.absent++;
     });
     return s;
@@ -3212,7 +3216,9 @@ html:not(.has-splash) #splash{display:none}
       if(!isOpenDay(dk)) continue;             /* اليوم ده الحضانة كانت مقفولة */
       s.open++;
       var rec = (state.att[dk] || {})[ch.id];
-      if(rec && rec.in){ s.present++; out[d] = "ح"; }
+      /* الحضور بيتسجل {in, out}؛ والبيانات القديمة كانت "present"/true — بنقرا الاتنين */
+      var here = !!(rec && (rec === true || (typeof rec === "object" ? rec.in : (rec === "present" || rec === "in"))));
+      if(here){ s.present++; out[d] = "ح"; }
       else if(dk !== TK){ s.absent++; out[d] = "غ"; }
       else { out[d] = ""; }                    /* النهاردة لسه ما خلصش */
     }
@@ -3502,6 +3508,26 @@ html:not(.has-splash) #splash{display:none}
                     sp ? M(sp.trip) : "", sp ? M(sp.reg) : "", sp ? M(sp.bk) : "", sp ? M(sp.oth) : "",
                     M(Number(ch.fee) || 0), feeNote(base, dc, ch)]);
     });
+    /* دفعات اتحصّلت في الشهر ده على شهور تانية (متأخرات أو مقدّم): عشان الإكسل
+       يورّي الفلوس اللي اتقبضت فعلًا في الشهر، مش بس دفعات الشهر الحالي. */
+    var otherPayRows = [], otherPayTotal = 0;
+    Object.keys(state.pay || {}).forEach(function(omk){
+      if(omk === mk) return;
+      var pm = state.pay[omk] || {};
+      Object.keys(pm).forEach(function(cid){
+        var och = null;
+        for(var ki = 0; ki < kids.length; ki++){ if(kids[ki].id === cid){ och = kids[ki]; break; } }
+        if(!och) return;
+        payEntriesOf(cid, omk).forEach(function(pe){
+          if(!pe.d || String(pe.d).slice(0, 7) !== mk) return;
+          var a = (pe.a === null || pe.a === undefined) ? repFeeOf(omk, och) : (Number(pe.a) || 0);
+          if(!(a > 0)) return;
+          otherPayTotal += a;
+          otherPayRows.push([och.name, repMonthName(omk), M(a), PAY_LABEL[pe.m] || "—", String(pe.d), String(pe.t || "")]);
+        });
+      });
+    });
+
     var feeSplit = repPaySplit(mk, kids);
     var expTotal = 0, expRows = [];
     exps.forEach(function(e){
@@ -3537,6 +3563,8 @@ html:not(.has-splash) #splash{display:none}
       ["اتحصّل فودافون كاش (جنيه)", M(feeSplit.vf)],
       ["اتحصّل من غير تحديد طريقة (جنيه)", M(feeSplit.other)],
       ["المتأخر (جنيه)", M(feeTotal - feePaid)],
+      ["اتحصّل لشهور تانية (جنيه)", M(otherPayTotal)],
+      ["إجمالي المقبوض في الشهر (جنيه)", M(feePaid + otherPayTotal)],
       ["منها المصاريف الدراسية (جنيه)", M(partTot.tui)],
       ["منها الباص (جنيه)", M(partTot.bus)],
       ["منها اليونيفورم (جنيه)", M(partTot.uni)],
@@ -3599,6 +3627,13 @@ html:not(.has-splash) #splash{display:none}
     if(feeSplit.other) feeSheet.push([B("منه من غير تحديد"), "", "", "", "", "", MB(feeSplit.other), "", "", "", "", "", "", "", "", "", ""]);
     feeSheet.push([B("متأخر"), "", "", "", "", "", "", MB(feeTotal - feePaid), "", "", "", "", "", "", "", "", ""]);
     if(unsplitTotal) feeSheet.push([B("من غير تقسيم"), "", MB(unsplitTotal), "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
+    if(otherPayRows.length){
+      feeSheet.push([]);
+      feeSheet.push([B("دفعات اتحصّلت الشهر ده على شهور تانية"), B("عن شهر"), B("المبلغ"), B("طريقة الدفع"), B("تاريخ التحصيل"), B("الساعة")]);
+      otherPayRows.forEach(function(r){ feeSheet.push(r); });
+      feeSheet.push([B("إجمالي المحصّل لشهور تانية"), "", MB(otherPayTotal)]);
+      feeSheet.push([B("إجمالي المقبوض في الشهر (جنيه)"), "", MB(feePaid + otherPayTotal)]);
+    }
     if(!feeRows.length) feeSheet.splice(1, 0, ["مفيش أطفال مسجلين", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", "", ""]);
     sheets.push({name: "الفواتير", freeze: 1, cols: [22, 9, 15, 12, 15, 12, 12, 12, 14, 17, 14, 14, 12, 14, 14, 12, 15, 20], rows: feeSheet});
 
